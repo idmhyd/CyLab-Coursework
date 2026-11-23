@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Leaderboard — CyLab{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">LEARNING TOGETHER</p><h1>Leaderboard</h1><p class="lead">Progress earned through completed cybersecurity labs.</p>
+<p class="muted">Ranked by earned XP, then completed labs, then username and account ID. Each learner has a unique position. Active accounts are listed; badges use the same 14 milestones as your profile.</p></section>
+<ol class="leaderboard" start="{{ page_obj.start_index }}" aria-label="Learner rankings">
+{% for learner in leaders %}<li class="card leader {% if learner.is_current_user %}current-learner{% endif %}">
+<div class="leader-identity"><span class="rank" aria-label="Rank {{ learner.rank }}">#{{ learner.rank }}</span><div><h2>{{ learner.username }} {% if learner.is_current_user %}<span class="tag">You</span>{% endif %}</h2><p class="muted">Level {{ learner.level }} · {{ learner.level_title }}</p></div></div>
+<dl class="leader-metrics"><div><dt>Earned XP</dt><dd>{{ learner.total_xp }}</dd></div><div><dt>Completed labs</dt><dd>{{ learner.completed_count }}</dd></div><div><dt>Achievements</dt><dd>{{ learner.achievement_count }}</dd></div></dl>
+</li>{% empty %}<li class="card empty-state">No active learners yet. <a href="{% url 'accounts:register' %}">Create an account</a> and start your learning journey.</li>{% endfor %}</ol>
+{% if page_obj.paginator.num_pages > 1 %}<nav class="pagination" aria-label="Leaderboard pages">
+{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next →</a>{% endif %}</nav>{% endif %}
+<p class="muted">Rankings reflect completion records; practising a completed lab adds no XP.</p>
+{% endblock %}

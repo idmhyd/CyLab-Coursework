@@ -1,0 +1,51 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CyLab — Learn cybersecurity
+{% endblock %}
+</title>
+<meta name="description" content="{{ page_description }}">
+<meta name="robots" content="{% block robots %}{{ robots_directive }}{% endblock %}">
+{% block canonical %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
+<meta property="og:site_name" content="CyLab">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ page_description }}">
+<meta property="og:url" content="{{ canonical_url }}">
+<link rel="stylesheet" href="{% static 'css/site.css' %}?v=profile-controls-3">
+<script src="{% static 'js/explorer.js' %}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<nav class="wrap" aria-label="Main navigation">
+<a class="brand" href="{% url 'core:home' %}">Cy<span>Lab</span>
+<small>LEARN · EXPLORE · DEFEND</small>
+</a>
+<div class="nav-links">
+<a href="{% url 'core:home' %}#paths">Learning paths</a>
+<a href="{% url 'learning:library' %}"{% if current_view == 'learning:library' %} aria-current="page"{% endif %}>Challenge library</a>
+<a href="{% url 'vulnerabilities:explorer' %}"{% if current_view == 'vulnerabilities:explorer' or current_view == 'vulnerabilities:detail' %} aria-current="page"{% endif %}>Vulnerability Explorer</a>
+<a href="{% url 'progress:leaderboard' %}"{% if current_view == 'progress:leaderboard' %} aria-current="page"{% endif %}>Leaderboard</a>
+{% if user.is_authenticated %}<a href="{% url 'progress:dashboard' %}"{% if current_view == 'progress:dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+<a href="{% url 'progress:overview' %}"{% if current_view == 'progress:overview' %} aria-current="page"{% endif %}>My progress</a>
+<a href="{% url 'accounts:profile' %}"{% if current_view == 'accounts:profile' or current_view == 'accounts:edit_profile' %} aria-current="page"{% endif %}>My profile</a>
+<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="secondary" type="submit">Log out</button>
+</form>
+{% else %}<a href="{% url 'accounts:login' %}"{% if current_view == 'accounts:login' %} aria-current="page"{% endif %}>Log in</a>
+<a class="button" href="{% url 'accounts:register' %}"{% if current_view == 'accounts:register' %} aria-current="page"{% endif %}>Get started</a>{% endif %}</div>
+</nav>
+</header>
+<main id="main" class="wrap" tabindex="-1">{% if messages %}<ul class="feedback" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}{% block content %}
+
+{% endblock %}
+</main>
+<footer class="wrap">
+<p>CyLab · A place to build your cybersecurity foundations.</p>
+<p>Educational exercises only. Practise on systems you own or have permission to use.</p>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,19 @@
+<section aria-labelledby="completion-statistics"><h2 id="completion-statistics">Completion statistics</h2>
+<div class="stats">
+<div class="card"><span class="stat">{{ completed_count }}</span><span>Total historical completions</span></div>
+<div class="card"><span class="stat">{{ completion_percentage }}%</span><span>Published library completed ({{ published_completed_count }} / {{ available_count }})</span></div>
+<div class="card"><span class="stat">{{ attempt_count }}</span><span>Total answer attempts</span></div>
+<div class="card"><span class="stat">{{ correct_attempt_count }}</span><span>Correct attempts, including repeats</span></div>
+</div><p class="muted">Longest completion streak: {{ longest_streak }} day{{ longest_streak|pluralize }} (UTC). Historical completions and awarded XP remain if a lab is withdrawn. Repeated correct answers count as attempts but earn no extra XP.</p></section>
+<section class="journey-section"><h2>Progress by learning path</h2><div class="cards path-cards">
+{% for path in paths %}<article class="card"><h3><a href="{% url 'learning:path' path.slug %}">{{ path.title }}</a></h3>
+<p>{{ path.published_completed }} / {{ path.available }} published labs · {{ path.percentage }}%</p>
+<progress max="100" value="{{ path.percentage }}" aria-label="{{ path.title }} completion">{{ path.percentage }}%</progress>
+<p class="muted">{{ path.completed }} total historical completions</p></article>{% empty %}<p>Learning paths will appear here when available.</p>{% endfor %}
+</div></section>
+<section class="journey-section"><h2>Completed by challenge format</h2><div class="cards">
+{% for format in formats %}<article class="card"><h3>{{ format.label }}</h3><p><strong>{{ format.completed }}</strong> completed</p></article>{% endfor %}
+</div></section>
+<section class="journey-section"><h2>Completed by difficulty</h2><div class="cards">
+{% for difficulty in difficulties %}<article class="card"><span class="difficulty difficulty-{{ difficulty.value }}">{{ difficulty.label }}</span><p><strong>{{ difficulty.completed }}</strong> completed</p></article>{% endfor %}
+</div></section>

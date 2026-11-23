@@ -1,0 +1,23 @@
+<div class="journey-grid activity">
+<section id="completion-history" tabindex="-1" aria-labelledby="completion-history-heading"><h2 id="completion-history-heading">Completed lab history</h2>
+<p class="muted">All {{ completion_page.paginator.count }} completion{{ completion_page.paginator.count|pluralize }}, newest first. XP shows the original reward earned.</p>
+{% if completion_page %}<ul class="attempts">{% for completion in completion_page %}<li><div>
+{% if completion.challenge__is_published %}<a href="{% url 'learning:challenge' completion.challenge__slug %}">{{ completion.challenge__title }}</a>{% else %}<strong>{{ completion.challenge__title }}</strong> <span class="muted">Archived</span>{% endif %}
+<br><time datetime="{{ completion.completed_at|date:'c' }}">{{ completion.completed_at|date:'j M Y, H:i' }} UTC</time></div><span>+{{ completion.xp_awarded }} XP</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No completed labs yet. <a href="{% url 'learning:library' %}">Choose your first lab</a>.</p>{% endif %}
+{% if completion_page.has_other_pages %}<nav class="pagination" aria-label="Completed lab history pages">
+{% if completion_page.has_previous %}<a href="?completions_page={{ completion_page.previous_page_number }}&amp;attempts_page={{ attempt_page.number }}#completion-history">← Previous completions</a>{% endif %}
+<span>Page {{ completion_page.number }} of {{ completion_page.paginator.num_pages }}</span>
+{% if completion_page.has_next %}<a href="?completions_page={{ completion_page.next_page_number }}&amp;attempts_page={{ attempt_page.number }}#completion-history">Next completions →</a>{% endif %}
+</nav>{% endif %}</section>
+<section id="attempt-history" tabindex="-1" aria-labelledby="attempt-history-heading"><h2 id="attempt-history-heading">Attempt history</h2>
+<p class="muted">All {{ attempt_count }} answer attempt{{ attempt_count|pluralize }}, newest first. Virtual commands are not answer attempts.</p>
+{% if attempt_page %}<ul class="attempts">{% for attempt in attempt_page %}<li><div>
+{% if attempt.challenge.is_published %}<a href="{% url 'learning:challenge' attempt.challenge.slug %}">{{ attempt.challenge.title }}</a>{% else %}<strong>{{ attempt.challenge.title }}</strong> <span class="muted">Archived</span>{% endif %}
+<br><time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|date:'j M Y, H:i' }} UTC</time></div><span>{% if attempt.is_correct %}✓ Correct{% else %}Try again{% endif %}</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No attempts yet. Your lab answers will appear here.</p>{% endif %}
+{% if attempt_page.has_other_pages %}<nav class="pagination" aria-label="Attempt history pages">
+{% if attempt_page.has_previous %}<a href="?completions_page={{ completion_page.number }}&amp;attempts_page={{ attempt_page.previous_page_number }}#attempt-history">← Previous attempts</a>{% endif %}
+<span>Page {{ attempt_page.number }} of {{ attempt_page.paginator.num_pages }}</span>
+{% if attempt_page.has_next %}<a href="?completions_page={{ completion_page.number }}&amp;attempts_page={{ attempt_page.next_page_number }}#attempt-history">Next attempts →</a>{% endif %}
+</nav>{% endif %}</section></div>

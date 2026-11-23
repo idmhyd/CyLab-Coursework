@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Request not permitted — CyLab{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block canonical %}{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">CyLab · 403</p><h1>Request not permitted</h1><p class="lead">Your session or security token may have expired. Reload the page, log in if needed, and try again.</p>
+<a class="button" href="{% url 'learning:library' %}">Browse the challenge library</a>
+<a class="text-link" href="{% url 'core:home' %}">Return home</a></section>
+{% endblock %}

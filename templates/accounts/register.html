@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Create an account — CyLab
+{% endblock %}
+{% block content %}
+<section class="auth">
+<p class="eyebrow">START YOUR JOURNEY</p>
+<h1>Create your account</h1>
+<p>Save your lab completions, earned XP and achievements.</p>
+<form method="post">{% csrf_token %}{% include '_form_errors.html' %}{{ form.as_div }}<button type="submit">Create account</button>
+</form>
+<p>Already registered? <a href="{% url 'accounts:login' %}">Log in</a>.</p>
+</section>
+{% endblock %}

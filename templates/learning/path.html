@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{% if path %}{{ path.title }}{% else %}Challenge library{% endif %} — CyLab{% endblock %}
+{% block content %}
+<section class="page-heading">
+    {% if path %}<a href="{% url 'learning:library' %}?{{ filter_query }}">← Challenge library</a>{% endif %}
+    <p class="eyebrow">{% if path %}LEARNING PATH{% else %}CONTROLLED PRACTICE · REAL SKILLS{% endif %}</p>
+    <h1>{% if path %}{{ path.title }}{% else %}Challenge library{% endif %}</h1>
+    <p class="lead">{% if path %}{{ path.description }}{% else %}Inspect evidence, connect the clues and build your security instincts. Choose a lab that fits your next step.{% endif %}</p>
+</section>
+<form method="get" class="lab-filters" aria-label="Filter challenges">
+    {% include '_form_errors.html' with form=filter_form %}
+    {{ filter_form.as_div }}
+    <div class="filter-actions"><button type="submit">Find labs</button>
+    <a href="{% if path %}{% url 'learning:path' path.slug %}{% else %}{% url 'learning:library' %}{% endif %}">Reset filters</a></div>
+</form>
+{% if not user.is_authenticated %}<p class="muted">Log in to filter completed labs and track your XP.</p>{% endif %}
+<p class="library-summary"><strong>{{ page_obj.paginator.count }} matching lab{{ page_obj.paginator.count|pluralize }}</strong> · {{ available_xp }} available XP{% if user.is_authenticated %} from unsolved matches{% endif %}</p>
+<div class="cards lab-cards">
+    {% for challenge in challenges %}
+    <article class="card">
+        <div class="lab-meta"><span class="difficulty difficulty-{{ challenge.difficulty }}">{{ challenge.difficulty|capfirst }}</span><span>{{ challenge.xp_reward }} XP</span></div>
+        <p class="eyebrow">{{ challenge.path__title }}</p>
+        <h2><a href="{% url 'learning:challenge' challenge.slug %}?{{ state_query }}">{{ challenge.title }}</a></h2>
+        <p>{{ challenge.description }}</p>
+        <p class="muted">{{ challenge.format_label }}</p>
+        {% if challenge.completed %}<p class="completion">✓ Completed</p>{% endif %}
+        <a class="button" href="{% url 'learning:challenge' challenge.slug %}?{{ state_query }}" aria-label="Open lab: {{ challenge.title }}">Open lab →</a>
+    </article>
+    {% empty %}
+    <div class="card empty-state"><h2>No matching labs</h2><p>No published challenges match these filters. Try another title, path or difficulty.</p></div>
+    {% endfor %}
+</div>
+<nav class="pagination" aria-label="Challenge pages">
+    {% if page_obj.has_previous %}<a href="?{{ filter_query }}&amp;page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?{{ filter_query }}&amp;page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
+</nav>
+{% endblock %}

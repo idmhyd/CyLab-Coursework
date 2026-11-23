@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}Log in — CyLab
+{% endblock %}
+{% block content %}
+<section class="auth">
+<p class="eyebrow">WELCOME BACK</p>
+<h1>Log in to CyLab</h1>
+<form method="post">{% csrf_token %}{% include '_form_errors.html' %}{{ form.as_div }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button type="submit">Log in</button>
+</form>
+<p>New here? <a href="{% url 'accounts:register' %}">Create an account</a>.</p>
+</section>
+{% endblock %}

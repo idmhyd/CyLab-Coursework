@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ challenge.title }} — CyLab Lab{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <a href="{{ back_url }}">← {{ back_label }}</a>
+    <p class="eyebrow">INTERACTIVE LAB · {{ challenge.difficulty|upper }} · {{ challenge.xp_reward }} XP</p>
+    <p class="muted">{{ challenge.path__title }} · {{ challenge.format_label }}</p>
+    <h1>{{ challenge.title }}</h1>
+    {% if challenge.completed %}<p class="completion">✓ Completed — your XP has already been awarded.</p>{% endif %}
+    <p class="lead">{{ challenge.description }}</p>
+</section>
+<div class="lab-layout">
+    <section class="lab-data" aria-labelledby="data-title">
+        <h2 id="data-title">Exercise evidence</h2>
+        <p class="muted">Controlled training data · read and analyse</p>
+        <pre class="evidence" tabindex="0" aria-label="Exercise data"><code>{{ challenge.task_data.exercise_text }}</code></pre>
+        {% if challenge.exercise_format == 'terminal' %}
+        {% include 'learning/terminal.html' %}
+        {% endif %}
+    </section>
+    <section class="lab-answer" aria-labelledby="answer-title">
+        <h2 id="answer-title">Submit your finding</h2>
+        <p class="muted"><strong>Expected answer:</strong> {{ challenge.task_data.expected_format }}</p>
+        {% if user.is_authenticated %}
+        <form method="post" action="{% url 'learning:submit' challenge.slug %}?{{ state_query }}">
+            {% csrf_token %}
+            {% include '_form_errors.html' %}
+            {% if stages %}
+            <p class="stage-summary">{{ saved_count }} / {{ total_steps }} findings saved</p>
+            <progress value="{{ saved_count }}" max="{{ total_steps }}" aria-label="Saved investigation findings">{{ saved_count }} / {{ total_steps }}</progress>
+            <p class="muted">Check one stage at a time, or submit all remaining findings. Saved stages survive refresh.</p>
+            {{ form.non_field_errors }}
+            {% for stage in stages %}
+            <div class="investigation-stage">
+                {% if stage.confirmed %}<p class="completion">✓ {{ stage.label }} — saved</p>{% endif %}
+                {% if stage.field %}
+                {{ stage.field.errors }}
+                {{ stage.field.label_tag }}
+                {{ stage.field }}
+                <span class="helptext" id="{{ stage.field.auto_id }}_helptext">{{ stage.format }}</span>
+                <button class="secondary stage-check" type="submit" name="stage" value="{{ stage.key }}" formnovalidate aria-label="Check stage {{ forloop.counter }}: {{ stage.label }}">Check stage {{ forloop.counter }}</button>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}{{ form.as_div }}{% endif %}
+            <button type="submit">Validate answer →</button>
+        </form>
+        <p class="muted">Each solve awards XP once. You can keep practising after completing the lab.</p>
+        {% else %}
+        <p>Create an account or log in to submit answers and save your progress.</p>
+        <a class="button" href="{% url 'accounts:login' %}?next={{ login_next|urlencode }}">Log in to solve</a>
+        {% endif %}
+        {% if challenge.hint %}
+        <details class="hint"><summary>Need a hint?</summary><p>{{ challenge.hint }}</p></details>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}{% if challenge.exercise_format == 'terminal' %}<script src="{% static 'js/terminal.js' %}" defer></script>{% endif %}{% endblock %}

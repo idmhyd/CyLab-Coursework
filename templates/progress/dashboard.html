@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — CyLab{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">YOUR SECURITY LEARNING</p><h1>Welcome, {{ user.username }}</h1><p class="lead">Your learning at a glance. Choose your next lab and keep building your skills.</p>
+<div class="cve-actions"><a class="button" href="{% if recommendations %}{% url 'learning:challenge' recommendations.0.slug %}{% else %}{% url 'learning:library' %}{% endif %}">Continue learning</a><a class="button secondary" href="{% url 'progress:overview' %}">View full progress</a></div></section>
+<section aria-label="Learning overview" class="cards">
+<div class="card"><p class="eyebrow">LEVEL {{ level }} · {{ level_title }}</p><h2>{{ total_xp }} XP</h2><p>{{ xp_remaining }} XP to level {{ level|add:'1' }} · next threshold {{ next_level_xp }} XP</p><progress max="100" value="{{ level_percentage }}" aria-label="Progress toward next level">{{ level_percentage }}%</progress></div>
+<div class="card"><h2>Completed labs</h2><p><span class="stat">{{ published_completed_count }} / {{ available_count }}</span>published labs</p><progress max="100" value="{{ completion_percentage }}" aria-label="Published lab completion">{{ completion_percentage }}%</progress></div>
+<div class="card"><h2>Current streak</h2><p><span class="stat">{{ current_streak }} day{{ current_streak|pluralize }}</span>with new lab completions</p><p class="muted">Completion days use UTC.</p></div>
+</section>
+<section class="journey-section"><h2>Recommended next labs</h2><p class="muted">Start with the lowest unfinished difficulty, then focus on paths with less progress.</p>
+<div class="cards lab-cards">{% for lab in recommendations %}<article class="card"><p class="eyebrow">{{ lab.path__title }}</p><h3><a href="{% url 'learning:challenge' lab.slug %}">{{ lab.title }}</a></h3><p><span class="difficulty difficulty-{{ lab.difficulty }}">{{ lab.difficulty|title }}</span> · {{ lab.xp_reward }} XP</p></article>
+{% empty %}<div class="card">{% if available_count %}<h3>Library complete</h3><p>You have completed every currently published lab. <a href="{% url 'learning:library' %}">Revisit the library</a> to practise.</p>{% else %}<h3>No labs available</h3><p>Recommendations will appear when labs are published.</p>{% endif %}</div>{% endfor %}</div></section>
+<section class="journey-section"><h2>Recently unlocked achievements</h2>
+<div class="cards">{% for badge in recent_achievements %}<article class="card achievement unlocked"><h3>{{ badge.name }}</h3><p>{{ badge.description }}</p><p class="muted">Unlocked <time datetime="{{ badge.unlocked_at|date:'c' }}">{{ badge.unlocked_at|date:'j M Y, H:i' }}</time> UTC</p></article>{% empty %}<p class="muted">Complete your first lab to unlock First Step.</p>{% endfor %}</div>
+<p><a href="{% url 'progress:overview' %}#achievements">View all achievements</a></p></section>
+<section class="journey-section"><h2>Recent activity</h2>
+{% if recent_completions %}<ul class="attempts">{% for completion in recent_completions|slice:':5' %}<li><div>
+{% if completion.challenge__is_published %}<a href="{% url 'learning:challenge' completion.challenge__slug %}">{{ completion.challenge__title }}</a>{% else %}<strong>{{ completion.challenge__title }}</strong> <span class="muted">Archived</span>{% endif %}
+<br>Completed <time datetime="{{ completion.completed_at|date:'c' }}">{{ completion.completed_at|date:'j M Y, H:i' }}</time> UTC</div><span>+{{ completion.xp_awarded }} XP</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No completed labs yet. Your recent completions will appear here.</p>{% endif %}
+<p><a href="{% url 'progress:overview' %}#completion-history">View complete learning history</a></p></section>
+{% endblock %}

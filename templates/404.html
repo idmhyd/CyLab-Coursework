@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Page not found — CyLab{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block canonical %}{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">CyLab · 404</p><h1>Page not found</h1><p class="lead">This page or lab is unavailable. Use the challenge library to find a published lab.</p>
+<a class="button" href="{% url 'learning:library' %}">Browse the challenge library</a>
+<a class="text-link" href="{% url 'core:home' %}">Return home</a></section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% block content %}
+
+<section class="hero">
+<div>
+<p class="eyebrow">YOUR FIRST STEP INTO CYBERSECURITY</p>
+<h1>Build skills.<br>Think like a <span>defender.</span>
+</h1>
+<p class="lead">Explore the ideas behind secure systems. Start with clear learning paths and grow your confidence, one concept at a time.</p>
+{% if not user.is_authenticated %}<a class="button" href="{% url 'accounts:register' %}">Create your account <span aria-hidden="true">→</span>
+</a>{% else %}<a class="button" href="{% url 'learning:library' %}">Find your next lab</a>{% endif %}
+<a class="text-link" href="#paths">Explore the paths ↓</a>
+</div>
+<aside class="terminal" aria-label="Platform development status">
+<div class="terminal-bar">
+<span aria-hidden="true">● ● ●</span> cylab / getting-started</div>
+<p>
+<span class="muted">01</span> &gt; initialise learning journey</p>
+<p class="accent">✓ Explore the interactive lab library</p>
+<p>
+<span class="muted">02</span> &gt; discover your next skill</p>
+<p>5 learning paths to explore</p>
+<hr>
+<p class="muted">Solve a lab. Earn XP. Track your progress.</p>
+</aside>
+</section>
+<section id="paths">
+<p class="eyebrow">FIND YOUR STARTING POINT</p>
+<h2>Five paths. A stronger foundation.</h2>
+<p class="muted">Choose a path and start with a hands-on beginner lab.</p>
+<div class="cards">{% for path in paths %}<article class="card">
+<p class="eyebrow">PATH {{ forloop.counter|stringformat:'02d' }}</p>
+<h3>{{ path.title }}</h3>
+<p>{{ path.description }}</p>
+<p>{{ path.lab_count }} playable labs · Easy to Hard</p>
+<a class="button" href="{% url 'learning:path' path.slug %}">Explore path →</a>
+</article>{% empty %}<p>Learning paths will appear after database migrations are applied.</p>{% endfor %}</div>
+</section>
+<section class="principles">
+<h2>Learn with purpose</h2>
+<p>Understand the fundamentals. Practise in controlled exercises. Build habits you can use to protect real systems.</p>
+</section>
+
+{% endblock %}

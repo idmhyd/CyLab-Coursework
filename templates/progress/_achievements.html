@@ -1,0 +1,8 @@
+<section id="achievements" tabindex="-1" class="journey-section" aria-labelledby="achievements-heading"><h2 id="achievements-heading">Achievements <span class="muted">{{ unlocked_achievements|length }} / {{ achievements|length }}</span></h2>
+{% if not unlocked_achievements %}<p class="muted">Complete your first lab to unlock First Step. Every milestone comes from your completed labs.</p>{% endif %}
+<div class="cards achievement-cards">
+{% for badge in achievements %}<article class="card achievement {% if badge.unlocked %}unlocked{% endif %}">
+<span class="tag">{% if badge.unlocked %}✓ Unlocked{% else %}Locked{% endif %}</span><h3>{{ badge.name }}</h3><p>{{ badge.description }}</p>
+{% if badge.unlocked %}<p class="muted">Unlocked <time datetime="{{ badge.unlocked_at|date:'c' }}">{{ badge.unlocked_at|date:'j M Y, H:i' }}</time> UTC</p>
+{% else %}<p class="muted">{{ badge.progress }} / {{ badge.target }} completed</p>{% endif %}
+</article>{% endfor %}</div></section>

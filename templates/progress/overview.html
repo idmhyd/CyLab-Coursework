@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}My progress — CyLab{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">YOUR LEARNING ANALYTICS</p><h1>My progress</h1><p class="lead">Explore your learning-path statistics, completed labs, attempts and achievements.</p>
+<p class="muted">Level {{ level }} · {{ level_title }} · {{ total_xp }} earned XP</p><a href="{% url 'progress:dashboard' %}">Back to dashboard overview →</a></section>
+{% include 'progress/_statistics.html' %}
+{% include 'progress/_activity.html' %}
+{% include 'progress/_achievements.html' %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}{{ cve_id }} — CyLab Vulnerability Explorer{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <a href="{% url 'vulnerabilities:explorer' %}">← Vulnerability Explorer</a>
+    <p class="eyebrow">PUBLIC VULNERABILITY RECORD</p><h1>{{ cve_id }}</h1>
+</section>
+{% if error %}
+<div class="feedback"><p class="error" role="alert">{{ error }}</p></div>
+<p>Return to the explorer or try this record again after a short wait.</p>
+{% elif record %}
+<div class="lab-layout">
+    <article class="lab-data"><h2>Description</h2><p class="cve-description">{{ record.description }}</p>
+        <h3>Associated weaknesses</h3><ul>{% for weakness in record.weaknesses %}<li>{{ weakness }}</li>{% empty %}<li>Not provided by NVD.</li>{% endfor %}</ul>
+        <a class="button" href="{{ record.nvd_url }}">Open official NVD record ↗</a>
+    </article>
+    <aside class="lab-answer" aria-label="Record details"><h2>Severity and analysis</h2>
+        {% include 'vulnerabilities/metric.html' %}
+        <dl><dt>Analysis status</dt><dd>{{ record.status }}</dd>
+        <dt>Published (UTC)</dt><dd>{{ record.published|date:'j M Y, H:i'|default:'Not provided' }}</dd>
+        <dt>Last modified (UTC)</dt><dd>{{ record.modified|date:'j M Y, H:i'|default:'Not provided' }}</dd>
+        {% if record.metric.source %}<dt>Metric source</dt><dd>{{ record.metric.source }}</dd>{% endif %}</dl>
+        {% if record.metric.vector %}<h3>CVSS vector</h3><pre class="evidence"><code>{{ record.metric.vector }}</code></pre>{% endif %}
+    </aside>
+</div>
+{% else %}
+<div class="card empty-state"><h2>Record not found</h2><p>NVD has no record for this identifier. Check the ID or try again once it has been published.</p></div>
+{% endif %}
+{% include 'vulnerabilities/attribution.html' %}
+{% endblock %}

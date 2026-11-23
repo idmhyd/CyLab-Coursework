@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}My profile — CyLab{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">YOUR LEARNING IDENTITY</p>
+<div class="profile-identity">{% if user.avatar_data %}<img class="profile-avatar profile-photo" src="{% url 'accounts:avatar' %}" alt="" width="80" height="80">{% else %}<span class="profile-avatar" aria-hidden="true">{{ profile_initials }}</span>{% endif %}<div><h1>{{ profile_name }}</h1><p class="muted">@{{ user.username }}</p></div></div>
+<p class="muted">Member since <time datetime="{{ user.date_joined|date:'Y-m-d' }}">{{ user.date_joined|date:'j F Y' }}</time></p>
+{% if user.bio %}<p class="lead">{{ user.bio|linebreaksbr }}</p>{% else %}<p class="muted">Add a short bio to make this profile your own.</p>{% endif %}
+<p><strong>Current learning focus:</strong> {% if user.preferred_path %}<a href="{% url 'learning:path' user.preferred_path.slug %}">{{ user.preferred_path.title }}</a>{% else %}<span class="muted">Not set — choose a preferred Learning Path when you edit your profile.</span>{% endif %}</p>
+<a class="button" href="{% url 'accounts:edit_profile' %}">Edit profile</a>
+</section>
+<section class="card" aria-labelledby="learning-summary"><h2 id="learning-summary">Learning summary</h2>
+<p>Level {{ level }} · {{ level_title }} · {{ total_xp }} earned XP · {{ completed_count }} completed lab{{ completed_count|pluralize }} · {{ current_streak }}-day current streak (UTC)</p>
+<div class="profile-actions"><a href="{% url 'progress:dashboard' %}">Open my dashboard →</a><a href="{% url 'progress:overview' %}">View full progress →</a></div></section>
+<section class="journey-section" aria-labelledby="featured-heading"><h2 id="featured-heading">Featured achievements</h2>
+{% if featured_achievements %}<div class="cards">{% for badge in featured_achievements %}<article class="card achievement unlocked"><h3>{{ badge.name }}</h3><p>{{ badge.description }}</p><p class="muted">Unlocked <time datetime="{{ badge.unlocked_at|date:'c' }}">{{ badge.unlocked_at|date:'j M Y, H:i' }}</time> UTC</p></article>{% endfor %}</div>
+{% elif unlocked_achievements %}<p class="muted">Choose up to 3 earned achievements using Edit profile.</p>
+{% else %}<p class="muted">Complete your first lab to earn an achievement you can feature here.</p>{% endif %}
+<p><a href="{% url 'progress:overview' %}#achievements">View all achievements in My Progress →</a></p></section>
+{% endblock %}
