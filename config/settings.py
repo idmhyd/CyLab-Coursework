@@ -92,18 +92,18 @@ CSRF_FAILURE_VIEW = "core.views.csrf_failure"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-# Small text forms and one bounded profile photo; no executable lab payloads.
+# Small text forms and one bounded profile photo\ no executable lab payloads
 DATA_UPLOAD_MAX_MEMORY_SIZE = 65536
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 30
 DATA_UPLOAD_MAX_NUMBER_FILES = 1
-# Only the profile editor accepts a file; keep bounded uploads in memory, never temp files.
+# Only profile editor accepts a file\ keep bounded uploads in memory, never temp files
 FILE_UPLOAD_HANDLERS = ["accounts.avatars.AvatarUploadHandler"]
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024 + 65536
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 31536000
 
-# Single-process coursework deployment. Replace with a shared atomic cache before
+# Single process deployment\ Replace with a shared atomic cache before
 # running multiple workers so request budgets apply to the whole deployment.
 CACHES = {
     "default": {
