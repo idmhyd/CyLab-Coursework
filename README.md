@@ -28,8 +28,8 @@ Migrations and tests live with the apps they cover.
 
 ## First launch on Windows
 
-Install Python and Docker Desktop, then start Docker Desktop with its Linux
-engine. Run these PowerShell commands from this project folder. The coursework
+Install **Python** and Docker **Desktop**, then **start **Docker Desktop with its Linux
+engine. **Run** these PowerShell commands from this project folder. The coursework
 database uses port 62445 and its own Compose project and volume.
 
 ```powershell
