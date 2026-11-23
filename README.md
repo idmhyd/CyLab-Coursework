@@ -60,8 +60,4 @@ With PostgreSQL running, execute these commands from the project folder.
 .\.venv\Scripts\ruff.exe format --check .
 ```
 
-## Test user
-A pre-created test user with progress:
-username: test0test
-email: test@test.test
-password: Qwerty12345!
+
