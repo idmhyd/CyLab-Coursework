@@ -3,26 +3,171 @@
 {% block content %}
 <section class="page-heading">
     <a href="{% url 'vulnerabilities:explorer' %}">← Vulnerability Explorer</a>
-    <p class="eyebrow">PUBLIC VULNERABILITY RECORD</p><h1>{{ cve_id }}</h1>
+    <p class="eyebrow">PUBLIC VULNERABILITY RECORD</p>
+    <h1>{{ cve_id }}</h1>
+    {% if record %}
+    <div class="cve-summary">
+        {% include 'vulnerabilities/metric.html' with metric=record.metric %}
+        {% if record.kev %}<span class="cve-kev">CISA Known Exploited Vulnerability</span>{% endif %}
+        <a href="{{ record.nvd_url }}">Official NVD record {% include '_arrow_up_right.html' %}</a>
+    </div>
+    {% endif %}
 </section>
 {% if error %}
 <div class="feedback"><p class="error" role="alert">{{ error }}</p></div>
 <p>Return to the explorer or try this record again after a short wait.</p>
 {% elif record %}
-<div class="lab-layout">
-    <article class="lab-data"><h2>Description</h2><p class="cve-description">{{ record.description }}</p>
-        <h3>Associated weaknesses</h3><ul>{% for weakness in record.weaknesses %}<li>{{ weakness }}</li>{% empty %}<li>Not provided by NVD.</li>{% endfor %}</ul>
-        <a class="button" href="{{ record.nvd_url }}">Open official NVD record ↗</a>
-    </article>
-    <aside class="lab-answer" aria-label="Record details"><h2>Severity and analysis</h2>
-        {% include 'vulnerabilities/metric.html' %}
-        <dl><dt>Analysis status</dt><dd>{{ record.status }}</dd>
-        <dt>Published (UTC)</dt><dd>{{ record.published|date:'j M Y, H:i'|default:'Not provided' }}</dd>
-        <dt>Last modified (UTC)</dt><dd>{{ record.modified|date:'j M Y, H:i'|default:'Not provided' }}</dd>
-        {% if record.metric.source %}<dt>Metric source</dt><dd>{{ record.metric.source }}</dd>{% endif %}</dl>
-        {% if record.metric.vector %}<h3>CVSS vector</h3><pre class="evidence"><code>{{ record.metric.vector }}</code></pre>{% endif %}
+<div class="cve-overview">
+    <section class="card">
+        <h2>Description</h2>
+        <p class="cve-description">{{ record.description }}</p>
+        <h3>Associated weaknesses</h3>
+        {% if record.weakness_links %}
+        <ul class="cve-tags">
+            {% for weakness in record.weakness_links %}
+            <li><a href="{{ weakness.url }}">{{ weakness.id }} <span class="visually-hidden">in the official CWE catalogue</span></a></li>
+            {% endfor %}
+        </ul>
+        {% else %}<p>No specific CWE identifiers provided by NVD.</p>{% endif %}
+    </section>
+    <aside class="card">
+        <h2>Record details</h2>
+        <dl>
+            <dt>Analysis status</dt><dd>{{ record.status }}</dd>
+            <dt>Published (UTC)</dt><dd>{{ record.published|date:'j M Y, H:i'|default:'Not provided' }}</dd>
+            <dt>Last modified (UTC)</dt><dd>{{ record.modified|date:'j M Y, H:i'|default:'Not provided' }}</dd>
+        </dl>
     </aside>
 </div>
+
+<section class="cve-section" aria-labelledby="cvss-heading">
+    <h2 id="cvss-heading">CVSS assessments</h2>
+    <p class="muted">Base scores describe technical severity. The version and source explain which scoring model and assessment you are reading.</p>
+    {% for metric in record.metrics %}
+    <details class="card cve-assessment" {% if forloop.first %}open{% endif %}>
+        <summary>
+            <span><strong>CVSS {{ metric.version }}</strong> · {{ metric.source|default:'Source not provided' }}{% if metric.type %} · {{ metric.type }}{% endif %}</span>
+            {% include 'vulnerabilities/metric.html' with metric=metric %}
+        </summary>
+        {% if metric.severity_derived %}<p class="muted">Severity label follows the published base-score scale for CVSS {{ metric.version }}.</p>{% endif %}
+        {% if metric.vector %}<h3>CVSS vector</h3><div class="cve-vector"><code>{{ metric.vector }}</code></div>{% endif %}
+        {% if metric.access %}
+        <h3>Attack prerequisites</h3>
+        <dl class="cve-values">{% for row in metric.access %}<div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>{% endfor %}</dl>
+        {% endif %}
+        {% for impact in metric.impacts %}
+        <h3>{{ impact.label }}{% if metric.version == '4.0' %} impact{% endif %}</h3>
+        <dl class="cve-values">{% for row in impact.rows %}<div><dt>{{ row.label }}</dt><dd class="cve-impact cve-impact-{{ row.value|slugify }}">{{ row.value }}</dd></div>{% endfor %}</dl>
+        {% endfor %}
+        {% if metric.exploitability != None or metric.impact != None %}
+        <h3>Subscores</h3>
+        <dl class="cve-values">
+            {% if metric.exploitability != None %}<div><dt>Exploitability</dt><dd>{{ metric.exploitability|floatformat:1 }}</dd></div>{% endif %}
+            {% if metric.impact != None %}<div><dt>Impact</dt><dd>{{ metric.impact|floatformat:1 }}</dd></div>{% endif %}
+        </dl>
+        {% endif %}
+    </details>
+    {% empty %}<p class="muted">NVD did not provide a CVSS assessment.</p>{% endfor %}
+    <details class="cve-guide">
+        <summary>How to read these metrics</summary>
+        <dl>
+            <dt>Vector and complexity</dt><dd>The attack vector describes the required access path. Complexity describes conditions that affect how easily exploitation can succeed.</dd>
+            <dt>Authentication, privileges and interaction</dt><dd>CVSS 2.0 measures authentication. Later versions measure privileges and whether another person must interact.</dd>
+            <dt>Scope and system impacts</dt><dd>CVSS 3.x scope describes whether impact crosses a security authority. CVSS 4.0 describes impacts on the vulnerable and subsequent systems separately.</dd>
+            <dt>Confidentiality, integrity and availability</dt><dd>These describe effects on data disclosure, data or system changes, and access to a service.</dd>
+            <dt>Subscores</dt><dd>Where supplied, exploitability and impact subscores represent components of the base score. CVSS 4.0 uses a different calculation.</dd>
+        </dl>
+        <a href="https://nvd.nist.gov/vuln-metrics/cvss">NVD guide to CVSS {% include '_arrow_up_right.html' %}</a>
+    </details>
+</section>
+
+<section class="cve-section" aria-labelledby="products-heading">
+    <h2 id="products-heading">Affected products</h2>
+    {% for product in record.affected %}
+    <details class="card cve-assessment" {% if forloop.first %}open{% endif %}>
+        <summary><strong>{{ product.product|default:'Product not specified' }}</strong>{% if product.vendor %} · {{ product.vendor }}{% endif %}</summary>
+        {% if product.source %}<p class="muted">Reported by {{ product.source }}</p>{% endif %}
+        {% if product.package and product.package != product.product %}<p>Package {{ product.package }}</p>{% endif %}
+        {% if product.platforms %}<p>Platforms · {{ product.platforms|join:', ' }}</p>{% endif %}
+        {% if product.modules %}<p>Modules · {{ product.modules|join:', ' }}</p>{% endif %}
+        {% if product.default_status %}<p>Default version status · {{ product.default_status|capfirst }}</p>{% endif %}
+        {% if product.versions %}
+        <div class="cve-table-wrap" tabindex="0" role="region" aria-label="Reported versions for {{ product.product|default:product.vendor }}">
+            <table class="cve-table">
+                <thead><tr><th scope="col">Version or range start</th><th scope="col">Range end</th><th scope="col">Status and changes</th></tr></thead>
+                <tbody>{% for version in product.versions %}
+                    <tr><td><code>{{ version.version }}</code>{% if version.kind %}<small>{{ version.kind }}</small>{% endif %}</td>
+                    <td>{% if version.less_than %}Before <code>{{ version.less_than }}</code> (exclusive){% endif %}
+                        {% if version.at_most %}Through <code>{{ version.at_most }}</code> (inclusive){% endif %}
+                        {% if not version.less_than and not version.at_most %}—{% endif %}</td>
+                    <td>{{ version.status|capfirst|default:'Not provided' }}
+                        {% if version.changes %}<ul>{% for change in version.changes %}<li>At <code>{{ change.at }}</code> · {{ change.status|capfirst|default:'Status not provided' }}</li>{% endfor %}</ul>{% endif %}
+                    </td></tr>
+                {% endfor %}</tbody>
+            </table>
+        </div>
+        {% else %}<p class="muted">No version entries supplied for this product.</p>{% endif %}
+        {% if product.cpes %}<h3>Reported CPE identifiers</h3><ul>{% for cpe in product.cpes %}<li><code>{{ cpe }}</code></li>{% endfor %}</ul>{% endif %}
+    </details>
+    {% empty %}<p class="muted">No source-reported product list was supplied. Check the CPE conditions below for any applicability criteria.</p>{% endfor %}
+
+    <h3>CPE applicability</h3>
+    {% if record.configurations %}
+    <p class="muted">Each configuration is an alternative. AND requires all entries in its group, OR requires at least one, and NOT reverses a group. Non-vulnerable criteria can describe required environments.</p>
+    {% for group in record.configurations %}
+    <details class="card cve-assessment">
+        <summary>Configuration {{ forloop.counter }}</summary>
+        {% include 'vulnerabilities/configuration.html' with group=group only %}
+    </details>
+    {% endfor %}
+    {% else %}<p class="muted">NVD did not provide CPE applicability criteria.</p>{% endif %}
+</section>
+
+<section class="cve-section" aria-labelledby="kev-heading">
+    <h2 id="kev-heading">CISA Known Exploited Vulnerabilities</h2>
+    {% if record.kev %}
+    <div class="card">
+        {% if record.kev.name %}<h3>{{ record.kev.name }}</h3>{% endif %}
+        <dl class="cve-values">
+            {% if record.kev.added %}<div><dt>Added to the catalogue</dt><dd>{{ record.kev.added|date:'j M Y' }}</dd></div>{% endif %}
+            {% if record.kev.due %}<div><dt>CISA action due date</dt><dd>{{ record.kev.due|date:'j M Y' }}</dd></div>{% endif %}
+        </dl>
+        {% if record.kev.action %}<h3>CISA required action</h3><p>{{ record.kev.action }}</p>{% endif %}
+        <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">Official CISA KEV catalogue {% include '_arrow_up_right.html' %}</a>
+    </div>
+    {% else %}<p class="muted">NVD supplied no KEV information for this record. Exploitation history remains unknown from this field alone.</p>{% endif %}
+</section>
+
+{% if record.ssvc %}
+<section class="cve-section" aria-labelledby="ssvc-heading">
+    <h2 id="ssvc-heading">SSVC prioritisation</h2>
+    <p class="muted">Stakeholder-Specific Vulnerability Categorization records decision factors for a stated role.</p>
+    {% for assessment in record.ssvc %}
+    <article class="card cve-assessment">
+        <h3>SSVC {{ assessment.version }}{% if assessment.role %} · {{ assessment.role }}{% endif %}</h3>
+        {% if assessment.source %}<p class="muted">Source · {{ assessment.source }}{% if assessment.timestamp %} · {{ assessment.timestamp|date:'j M Y, H:i' }} UTC{% endif %}</p>{% endif %}
+        <dl class="cve-values">
+            {% if assessment.decision %}<div><dt>Computed decision</dt><dd>{{ assessment.decision }}</dd></div>{% endif %}
+            {% for option in assessment.options %}<div><dt>{{ option.label }}</dt><dd>{{ option.value|capfirst }}</dd></div>{% endfor %}
+        </dl>
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+
+<section class="cve-section" aria-labelledby="references-heading">
+    <h2 id="references-heading">References and advisories</h2>
+    <ul class="cve-references">
+        {% for reference in record.references %}
+        <li>
+            <a href="{{ reference.url }}">{{ reference.host }} {% include '_arrow_up_right.html' %}<span class="visually-hidden"> — {{ reference.url }}</span></a>
+            <small>{{ reference.url }}</small>
+            {% for tag in reference.tags %}<span class="tag">{{ tag }}</span>{% endfor %}
+            {% if reference.source %}<small>Source · {{ reference.source }}</small>{% endif %}
+        </li>
+        {% empty %}<li>No reference links available here. See the official NVD record for source material.</li>{% endfor %}
+    </ul>
+</section>
 {% else %}
 <div class="card empty-state"><h2>Record not found</h2><p>NVD has no record for this identifier. Check the ID or try again once it has been published.</p></div>
 {% endif %}

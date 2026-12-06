@@ -10,6 +10,21 @@
     {% include '_form_errors.html' %}
     {{ form.non_field_errors }}
     <div>{{ form.q.as_field_group }}</div>
+    <details class="explorer-filters" {% if form.is_bound %}open{% endif %}>
+        <summary>Search filters and ordering</summary>
+        <div class="explorer-filter-grid">
+            {% for field in form.visible_fields %}
+            {% if field.name != 'q' %}
+            <div>
+                {{ field.label_tag }}
+                {{ field.errors }}
+                {{ field }}
+                {% if field.help_text %}<p class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </details>
     {{ form.page.errors }}
     <input type="hidden" name="page" value="1">
     <button type="submit">Search vulnerabilities →</button>
@@ -20,31 +35,37 @@
     <div class="feedback"><p class="error" role="alert">{{ error }}</p></div>
     <p class="muted">Your learning progress is saved. Try this search again after a short wait.</p>
 {% elif result %}
-    <p class="muted">{{ result.total }} matching record{{ result.total|pluralize }} · Page {{ result.page }} · Data fetched {{ result.fetched_at|date:'j M Y, H:i' }} UTC</p>
+    <p class="muted">{{ result.total }} NVD match{{ result.total|pluralize:"es" }} · Page {{ result.page }} · Data fetched {{ result.fetched_at|date:'j M Y, H:i' }} UTC</p>
+    {% if page_filtered %}<p class="muted">{{ result.records|length }} displayed on this page after CVSS version filtering. The total and page links reflect NVD matches.</p>{% endif %}
     {% if result.partial %}<p role="status">Some records could not be displayed because NVD returned incomplete identifiers.</p>{% endif %}
     {% if result.records %}
     <div class="cve-cards">
         {% for record in result.records %}
         <article class="card cve-card">
-            <p class="eyebrow">PUBLIC VULNERABILITY RECORD</p>
-            <h2><a href="{% url 'vulnerabilities:detail' record.id %}">{{ record.id }}</a></h2>
-            {% include 'vulnerabilities/metric.html' %}
-            <p>{{ record.description|truncatechars:300 }}</p>
+            <div class="cve-summary">
+                <h2><a href="{% url 'vulnerabilities:detail' record.id %}">{{ record.id }}</a></h2>
+                {% include 'vulnerabilities/metric.html' with metric=record.metric %}
+            </div>
+            <p>{{ record.description|truncatechars:220 }}</p>
+            {% if record.products %}
+            <p class="cve-products"><strong>Product mentions</strong> · {{ record.products|slice:':3'|join:', ' }}{% if record.products|length > 3 %} · More in details{% endif %}</p>
+            {% endif %}
             <dl class="cve-dates">
                 <div><dt>Published</dt><dd>{{ record.published|date:'j M Y'|default:'Not provided' }}</dd></div>
                 <div><dt>Last modified</dt><dd>{{ record.modified|date:'j M Y'|default:'Not provided' }}</dd></div>
             </dl>
-            <div class="cve-actions"><a class="button" href="{% url 'vulnerabilities:detail' record.id %}" aria-label="View details for {{ record.id }}">View details →</a><a href="{{ record.nvd_url }}" aria-label="Official NVD record for {{ record.id }}">Official NVD record ↗</a></div>
+            <div class="cve-actions"><a class="button" href="{% url 'vulnerabilities:detail' record.id %}" aria-label="View details for {{ record.id }}">View details →</a><a href="{{ record.nvd_url }}" aria-label="Official NVD record for {{ record.id }}">Official NVD record {% include '_arrow_up_right.html' %}</a></div>
         </article>
         {% endfor %}
     </div>
     {% else %}
-    <div class="card empty-state"><h2>No matching vulnerabilities</h2><p>Try a broader keyword or check the CVE ID. A record may not have reached NVD yet.</p></div>
+    {% if page_filtered and result.total %}<div class="card empty-state"><h2>No assessments match on this page</h2><p>Try another page or change the CVSS version filter.</p></div>
+    {% else %}<div class="card empty-state"><h2>No matching vulnerabilities</h2><p>Try a broader keyword or check the CVE ID. A record may not have reached NVD yet.</p></div>{% endif %}
     {% endif %}
     {% if result.limited %}<p class="muted">Showing up to the first 200 matches. Narrow your search for more relevant results.</p>{% endif %}
     <nav class="pagination" aria-label="Search result pages">
-        {% if result.has_previous %}<a class="button secondary" href="?q={{ query|urlencode }}&amp;page={{ result.page|add:'-1' }}">← Previous</a>{% endif %}
-        {% if result.has_next %}<a class="button secondary" href="?q={{ query|urlencode }}&amp;page={{ result.page|add:'1' }}">Next →</a>{% endif %}
+        {% if result.has_previous %}<a class="button secondary" href="?{{ pagination_query }}&amp;page={{ result.page|add:'-1' }}">← Previous</a>{% endif %}
+        {% if result.has_next %}<a class="button secondary" href="?{{ pagination_query }}&amp;page={{ result.page|add:'1' }}">Next →</a>{% endif %}
     </nav>
 {% elif not form.is_bound %}
     <div class="card empty-state"><h2>Explore a public CVE record</h2><p>Start with a technology such as Django, or a known identifier such as CVE-2021-44228.</p><p class="muted">Scores can be unavailable while analysis is pending. Records reflect the latest data fetched from NVD.</p></div>

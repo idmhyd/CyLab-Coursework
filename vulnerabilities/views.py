@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import render
@@ -5,7 +7,7 @@ from django.views.decorators.http import require_GET
 
 from .forms import SearchForm
 from .services import NVDUnavailable, detail, enforce_browser_limit, search
-from .validators import CVE_PATTERN
+from .validators import CVE_PATTERN, CVSS_FAMILIES
 
 
 def _limit(request):
@@ -23,6 +25,48 @@ def _failure(request, template, context, error):
     return response
 
 
+def _result_page(result, version, severity, order):
+    records = []
+    for record in result["records"]:
+        # Never change a cached record's headline metric when a search selects another one.
+        matching_version = [
+            metric
+            for metric in record["metrics"]
+            if not version
+            or metric["version"] == version
+            or (version == "3.x" and metric["version"].startswith("3."))
+        ]
+        if version and not matching_version:
+            continue
+        metric = (
+            next(
+                (
+                    metric
+                    for metric in matching_version
+                    if severity
+                    and metric["version"].startswith(CVSS_FAMILIES.get(version, "3") + ".")
+                    and metric["severity"] == severity
+                ),
+                {},
+            )
+            if severity
+            else (matching_version[0] if matching_version else {})
+        )
+        if severity and version in ("3.0", "3.1") and not metric:
+            continue
+        records.append({**record, "metric": metric})
+    if order == "newest":
+        records.sort(
+            key=lambda record: (
+                record["published"].timestamp() if record["published"] else float("-inf")
+            ),
+            reverse=True,
+        )
+    elif order == "score":
+        records.sort(key=lambda record: record["metric"].get("score", -1), reverse=True)
+    return {**result, "records": records}
+
+
 @require_GET
 def explorer(request):
     form = SearchForm(request.GET if request.GET else None)
@@ -35,8 +79,24 @@ def explorer(request):
         _limit(request)
         search_query = form.cleaned_data["q"]
         page_number = form.cleaned_data["page"]
-        context["result"] = search(search_query, page_number)
-        context["query"] = search_query
+        fields = form.cleaned_data
+        filters = {
+            key: fields[key]
+            for key in ("severity", "version", "published_from", "published_to")
+            if fields[key]
+        }
+        result = search(search_query, page_number, **filters)
+        context["result"] = _result_page(
+            result, fields["version"], fields["severity"], fields["order"]
+        )
+        context["page_filtered"] = bool(fields["version"])
+        context["pagination_query"] = urlencode(
+            {
+                "q": search_query,
+                **filters,
+                **({"order": fields["order"]} if fields["order"] else {}),
+            }
+        )
     except ValidationError as error:
         form.add_error(None, error)
         return render(request, "vulnerabilities/explorer.html", context, status=400)

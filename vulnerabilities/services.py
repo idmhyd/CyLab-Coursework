@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import math
 from http.client import HTTPException
 from threading import Lock
 from urllib.error import HTTPError, URLError
@@ -15,7 +14,9 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from .validators import CVE_PATTERN, MAX_PAGES, PAGE_SIZE, clean_query
+from . import metadata
+from .metadata import text as _text
+from .validators import CVE_PATTERN, MAX_PAGES, PAGE_SIZE, clean_query, search_parameters
 
 BASE_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -46,10 +47,6 @@ class NoRedirects(HTTPRedirectHandler):
         return None
 
 
-def _text(value, limit=10000):
-    return value[:limit] if isinstance(value, str) else ""
-
-
 def _date(value):
     if not isinstance(value, str):
         return None
@@ -62,57 +59,9 @@ def _date(value):
         return None
 
 
-def _metric(metrics):
-    if not isinstance(metrics, dict):
-        return {}
-    for key, version in [
-        ("cvssMetricV40", "4.0"),
-        ("cvssMetricV31", "3.1"),
-        ("cvssMetricV30", "3.0"),
-        ("cvssMetricV2", "2.0"),
-    ]:
-        candidates = metrics.get(key)
-        if not isinstance(candidates, list):
-            continue
-        candidates = [metric for metric in candidates if isinstance(metric, dict)]
-        # For the same CVSS version, prefer NVD's entry and then a primary entry.
-        candidates.sort(
-            key=lambda metric: (
-                metric.get("source") != "nvd@nist.gov",
-                metric.get("type") != "Primary",
-            )
-        )
-        for metric in candidates:
-            cvss_data = metric.get("cvssData")
-            if not isinstance(cvss_data, dict):
-                continue
-            score = cvss_data.get("baseScore")
-            if isinstance(score, bool) or not isinstance(score, (int, float)):
-                continue
-            if not math.isfinite(score) or not 0 <= score <= 10:
-                continue
-            severity = _text(
-                cvss_data.get("baseSeverity") or metric.get("baseSeverity"), 20
-            ).upper()
-            if severity not in {"NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"}:
-                if version != "2.0" and score >= 9:
-                    severity = "CRITICAL"
-                elif score >= 7:
-                    severity = "HIGH"
-                elif score >= 4:
-                    severity = "MEDIUM"
-                elif score > 0 or version == "2.0":
-                    severity = "LOW"
-                else:
-                    severity = "NONE"
-            return {
-                "score": score,
-                "severity": severity,
-                "version": version,
-                "vector": _text(cvss_data.get("vectorString"), 200),
-                "source": _text(metric.get("source"), 200),
-            }
-    return {}
+def _metric(data):
+    """Return the preferred assessment for existing callers."""
+    return next(iter(metadata.metrics(data)), {})
 
 
 def _record(item):
@@ -147,14 +96,26 @@ def _record(item):
         for value in entry["description"]:
             if isinstance(value, dict) and _text(value.get("value"), 100):
                 weaknesses.append(_text(value["value"], 100))
+    weaknesses = list(dict.fromkeys(weaknesses))[:20]
+    metrics = metadata.metrics(cve.get("metrics"))
+    groups = metadata.configurations(cve.get("configurations"))
+    affected = metadata.affected_products(cve.get("affected"))
     return {
         "id": cve_id,
         "description": _text(description.get("value")) or "Description not available.",
         "published": _date(cve.get("published")),
         "modified": _date(cve.get("lastModified")),
         "status": _text(cve.get("vulnStatus"), 100) or "Not provided",
-        "metric": _metric(cve.get("metrics")),
-        "weaknesses": list(dict.fromkeys(weaknesses))[:20],
+        "metric": metrics[0] if metrics else {},
+        "metrics": metrics,
+        "weaknesses": weaknesses,
+        "weakness_links": metadata.weakness_links(weaknesses),
+        "configurations": groups,
+        "affected": affected,
+        "products": metadata.product_summary(affected, groups),
+        "ssvc": metadata.ssvc(cve.get("metrics")),
+        "kev": metadata.kev(cve),
+        "references": metadata.references(cve.get("references")),
         "nvd_url": "https://nvd.nist.gov/vuln/detail/" + cve_id,
     }
 
@@ -204,13 +165,14 @@ def enforce_browser_limit(identity):
         raise error
 
 
-def _fetch_page(query, page, is_cve_lookup, failed_cache_key):
+def _fetch_page(query, page, is_cve_lookup, failed_cache_key, filters):
     """Send one bounded request and translate upstream failures for the caller."""
     parameters = {"resultsPerPage": PAGE_SIZE, "startIndex": (page - 1) * PAGE_SIZE}
     if is_cve_lookup:
         parameters["cveIds"] = query
     else:
         parameters["keywordSearch"] = query
+    parameters.update(filters)
     headers = {"Accept": "application/json", "User-Agent": "CyLab-Coursework/1.0"}
     api_key = settings.NVD_API_KEY
     if api_key:
@@ -247,7 +209,7 @@ def _fetch_page(query, page, is_cve_lookup, failed_cache_key):
         raise NVDUnavailable() from None
 
 
-def search(query, page=1):
+def search(query, page=1, **filters):
     """Validate a search and use the cache before taking an outbound request slot."""
     query = clean_query(query)
     if isinstance(page, bool) or not isinstance(page, int) or not 1 <= page <= MAX_PAGES:
@@ -255,8 +217,10 @@ def search(query, page=1):
     is_cve_lookup = bool(CVE_PATTERN.fullmatch(query))
     if is_cve_lookup and page != 1:
         raise ValidationError("CVE ID lookups have only one page.")
-    query_digest = hashlib.sha256(query.casefold().encode()).hexdigest()
-    response_cache_key = f"nvd:v1:response:{query_digest}:{page}"
+    parameters = search_parameters(query, **filters)
+    query_key = json.dumps([query.casefold(), parameters], sort_keys=True)
+    query_digest = hashlib.sha256(query_key.encode()).hexdigest()
+    response_cache_key = f"nvd:v2:response:{query_digest}:{page}"
     failed_cache_key = response_cache_key + ":failed"
     cached_result = cache.get(response_cache_key)
     if cached_result is not None:
@@ -274,11 +238,11 @@ def search(query, page=1):
             raise NVDUnavailable()
         if not cache.add("nvd:outbound-slot", True, timeout=REQUEST_GAP_SECONDS):
             raise NVDRequestLimit()
-        result = _fetch_page(query, page, is_cve_lookup, failed_cache_key)
+        result = _fetch_page(query, page, is_cve_lookup, failed_cache_key, parameters)
         cache.set(response_cache_key, result, timeout=CACHE_SECONDS)
         # A card's detail page reuses the same normalised data instead of another request.
         for record in result["records"]:
-            cache.set("nvd:v1:record:" + record["id"], record, timeout=CACHE_SECONDS)
+            cache.set("nvd:v2:record:" + record["id"], record, timeout=CACHE_SECONDS)
         return result
     finally:
         OUTBOUND_LOCK.release()
@@ -288,7 +252,7 @@ def detail(cve_id):
     cve_id = clean_query(cve_id)
     if not CVE_PATTERN.fullmatch(cve_id):
         raise ValidationError("Use a complete CVE ID.")
-    record = cache.get("nvd:v1:record:" + cve_id)
+    record = cache.get("nvd:v2:record:" + cve_id)
     if record is not None:
         return record
     result = search(cve_id)

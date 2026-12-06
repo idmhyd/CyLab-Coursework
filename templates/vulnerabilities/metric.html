@@ -1,3 +1,6 @@
-{% if record.metric %}
-<p class="severity severity-{{ record.metric.severity|lower }}">{{ record.metric.severity|lower|capfirst }} · {{ record.metric.score|floatformat:1 }} / 10 <span class="muted">(CVSS {{ record.metric.version }})</span></p>
-{% else %}<p class="tag">CVSS score not available</p>{% endif %}
+{% if metric %}
+<span class="severity severity-{{ metric.severity|lower }}">
+    {{ metric.severity|lower|capfirst }} · {{ metric.score|floatformat:1 }} / 10
+    <small>CVSS {{ metric.version }}</small>
+</span>
+{% else %}<span class="tag">CVSS score not available</span>{% endif %}

@@ -82,6 +82,30 @@ class NVDServiceTests(SimpleTestCase):
         self.assertEqual(record["nvd_url"], "https://nvd.nist.gov/vuln/detail/" + CVE_ID)
         self.response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
 
+    def test_native_filters_use_correct_family_and_inclusive_utc_dates(self):
+        from datetime import date
+
+        search(
+            "Django",
+            severity="HIGH",
+            version="4.0",
+            published_from=date(2025, 1, 1),
+            published_to=date(2025, 4, 30),
+        )
+        request = self.transport.return_value.open.call_args.args[0]
+        params = parse_qs(urlparse(request.full_url).query)
+        self.assertEqual(params["cvssV4Severity"], ["HIGH"])
+        self.assertEqual(params["pubStartDate"], ["2025-01-01T00:00:00.000Z"])
+        self.assertEqual(params["pubEndDate"], ["2025-04-30T23:59:59.999Z"])
+        self.assertEqual(detail(CVE_ID)["id"], CVE_ID)
+        self.transport.return_value.open.assert_called_once()
+
+    def test_filter_changes_do_not_read_unfiltered_cache(self):
+        search("Django")
+        with self.assertRaises(NVDRequestLimit):
+            search("Django", severity="HIGH")
+        self.transport.return_value.open.assert_called_once()
+
     def test_exact_cve_uses_current_cve_ids_parameter(self):
         search("cve-2021-44228")
         request = self.transport.return_value.open.call_args.args[0]
@@ -335,6 +359,51 @@ class ExplorerViewTests(SimpleTestCase):
         self.assertContains(response, "CVSS vector")
         self.transport.return_value.open.assert_called_once()
 
+    def test_version_filter_and_order_keep_nvd_pagination(self):
+        payload = copy.deepcopy(PAYLOAD)
+        payload["totalResults"] = 12
+        self.response.read.return_value = json.dumps(payload).encode()
+        response = self.client.get(self.url, {"q": "Django", "version": "4.0", "order": "score"})
+        self.assertContains(response, "No assessments match on this page")
+        self.assertContains(response, "12 NVD matches")
+        self.assertContains(response, "version=4.0&amp;order=score&amp;page=2")
+        request = self.transport.return_value.open.call_args.args[0]
+        self.assertNotIn("cvssV4Metrics", request.full_url)
+        self.assertEqual(detail(CVE_ID)["metric"]["version"], "3.1")
+
+    def test_score_sort_uses_matching_metric_without_rewriting_the_detail(self):
+        payload = copy.deepcopy(PAYLOAD)
+        first = payload["vulnerabilities"][0]["cve"]
+        first["metrics"]["cvssMetricV40"] = [{"cvssData": {"baseScore": 4.0}}]
+        second = copy.deepcopy(first)
+        second["id"] = "CVE-2025-31000"
+        second["metrics"]["cvssMetricV31"] = [{"cvssData": {"baseScore": 9.0}}]
+        payload["vulnerabilities"].append({"cve": second})
+        payload["totalResults"] = 2
+        self.response.read.return_value = json.dumps(payload).encode()
+        response = self.client.get(self.url, {"q": "Django", "version": "3.1", "order": "score"})
+        records = response.context["result"]["records"]
+        self.assertEqual(
+            [(record["id"], record["metric"]["score"]) for record in records],
+            [(CVE_ID, 10.0), (second["id"], 9.0)],
+        )
+        self.assertEqual(detail(CVE_ID)["metric"]["version"], "4.0")
+        self.transport.return_value.open.assert_called_once()
+
+    def test_invalid_filter_ranges_do_not_call_nvd(self):
+        for filters in [
+            {"severity": "CRITICAL", "version": "2.0"},
+            {"published_from": "2025-01-01"},
+            {"published_from": "2025-01-01", "published_to": "2025-05-01"},
+        ]:
+            with self.subTest(filters=filters):
+                self.assertContains(
+                    self.client.get(self.url, {"q": "Django", **filters}),
+                    "Check your entries",
+                    status_code=400,
+                )
+        self.transport.return_value.open.assert_not_called()
+
     def test_empty_search_and_missing_detail(self):
         self.response.read.return_value = b'{"totalResults":0,"vulnerabilities":[]}'
         self.assertContains(self.client.get(self.url, {"q": CVE_ID}), "No matching vulnerabilities")
@@ -416,3 +485,212 @@ class ExplorerViewTests(SimpleTestCase):
         self.assertTrue(form.is_valid())
         self.assertEqual(form.cleaned_data["q"], CVE_ID)
         self.assertFalse(SearchForm({"q": "Django\nanything"}).is_valid())
+
+
+class NVDMetadataTests(SimpleTestCase):
+    def test_cvss_versions_preserve_source_and_version_specific_fields(self):
+        from .metadata import metrics
+
+        entries = metrics(
+            {
+                "cvssMetricV40": [
+                    {
+                        "source": "vendor@example.test",
+                        "type": "Secondary",
+                        "cvssData": {
+                            "version": "4.0",
+                            "baseScore": 8.7,
+                            "attackRequirements": "PRESENT",
+                            "userInteraction": "PASSIVE",
+                            "vulnConfidentialityImpact": "HIGH",
+                            "subAvailabilityImpact": "LOW",
+                        },
+                        "impactScore": 2,
+                    }
+                ],
+                "cvssMetricV31": [
+                    {"source": "vendor@example.test", "cvssData": {"baseScore": 7}},
+                    {
+                        "source": "nvd@nist.gov",
+                        "type": "Primary",
+                        "exploitabilityScore": 0,
+                        "cvssData": {
+                            "baseScore": 7,
+                            "scope": "CHANGED",
+                            "privilegesRequired": "LOW",
+                        },
+                    },
+                ],
+                "cvssMetricV30": [{"cvssData": {"baseScore": 5, "attackComplexity": "HIGH"}}],
+                "cvssMetricV2": [
+                    {
+                        "cvssData": {"baseScore": 10, "authentication": "SINGLE"},
+                        "userInteractionRequired": False,
+                    }
+                ],
+            }
+        )
+        self.assertEqual([x["version"] for x in entries], ["4.0", "3.1", "3.1", "3.0", "2.0"])
+        self.assertEqual(entries[1]["source"], "nvd@nist.gov")
+        self.assertEqual(entries[1]["exploitability"], 0)
+        self.assertEqual(entries[0]["access"][1]["value"], "Passive")
+        self.assertEqual(
+            [x["label"] for x in entries[0]["impacts"]], ["Vulnerable system", "Subsequent system"]
+        )
+        self.assertIsNone(entries[0]["impact"])
+        self.assertEqual(entries[4]["severity"], "HIGH")
+        self.assertEqual(entries[4]["access"][0]["label"], "Authentication")
+        self.assertEqual(entries[4]["access"][1]["value"], "Not required")
+
+    def test_configuration_tree_preserves_roles_negation_and_bounds(self):
+        from .metadata import configurations, product_summary
+
+        groups = configurations(
+            [
+                {
+                    "operator": "AND",
+                    "nodes": [
+                        {
+                            "operator": "OR",
+                            "cpeMatch": [
+                                {
+                                    "criteria": r"cpe:2.3:a:example:kit\:pro:*:*:*:*:*:*:*:*",
+                                    "vulnerable": True,
+                                    "versionStartIncluding": "1.0",
+                                    "versionEndExcluding": "2.0",
+                                }
+                            ],
+                        },
+                        {
+                            "operator": "OR",
+                            "cpeMatch": [
+                                {
+                                    "criteria": "cpe:2.3:o:example:platform:*:*:*:*:*:*:*:*",
+                                    "vulnerable": False,
+                                }
+                            ],
+                        },
+                        {
+                            "operator": "OR",
+                            "negate": True,
+                            "cpeMatch": [
+                                {
+                                    "criteria": "cpe:2.3:a:example:sibling:*:*:*:*:*:*:*:*",
+                                    "vulnerable": True,
+                                }
+                            ],
+                        },
+                    ],
+                }
+            ]
+        )
+        group = groups[0]
+        self.assertEqual(group["operator"], "AND")
+        match = group["groups"][0]["matches"][0]
+        self.assertEqual(match["product"], r"kit\:pro")
+        self.assertEqual(
+            match["bounds"],
+            [
+                {"label": "From, inclusive", "value": "1.0"},
+                {"label": "Before, exclusive", "value": "2.0"},
+            ],
+        )
+        self.assertIs(group["groups"][1]["matches"][0]["vulnerable"], False)
+        self.assertTrue(group["groups"][2]["negate"])
+        self.assertEqual(product_summary([], groups), [r"example kit\:pro"])
+
+    def test_affected_status_ranges_and_ssvc_are_source_reported(self):
+        from .metadata import affected_products, kev, references, ssvc, weakness_links
+
+        products = affected_products(
+            [
+                {
+                    "source": "cna@example.test",
+                    "affectedData": [
+                        {
+                            "vendor": "Example",
+                            "product": "Kit",
+                            "defaultStatus": "unknown",
+                            "versions": [
+                                {
+                                    "version": "1.0",
+                                    "lessThanOrEqual": "1.9",
+                                    "status": "affected",
+                                    "versionType": "semver",
+                                    "changes": [{"at": "1.5", "status": "unaffected"}],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ]
+        )
+        self.assertEqual(products[0]["source"], "cna@example.test")
+        self.assertEqual(products[0]["default_status"], "unknown")
+        interval = products[0]["versions"][0]
+        self.assertEqual(interval["at_most"], "1.9")
+        self.assertEqual(interval["changes"], [{"at": "1.5", "status": "unaffected"}])
+        assessments = ssvc(
+            {
+                "ssvcV203": [
+                    {
+                        "source": "publisher",
+                        "ssvcData": {
+                            "version": "2.0.3",
+                            "role": "CISA Coordinator",
+                            "options": [{"exploitation": "active"}, {"technicalImpact": "total"}],
+                        },
+                    }
+                ]
+            }
+        )
+        self.assertEqual(assessments[0]["options"][0]["value"], "active")
+        self.assertEqual(assessments[0]["decision"], "")
+        self.assertEqual(
+            kev({"cisaRequiredAction": "Apply the vendor update."})["action"],
+            "Apply the vendor update.",
+        )
+        self.assertEqual(kev({"cisaExploitAdd": "bad date"}), {})
+        self.assertEqual(
+            weakness_links(["NVD-CWE-noinfo", "CWE-79"]),
+            [{"id": "CWE-79", "url": "https://cwe.mitre.org/data/definitions/79.html"}],
+        )
+        self.assertEqual(
+            [
+                link["host"]
+                for link in references(
+                    [
+                        {"url": "javascript:alert(1)"},
+                        {"url": "https://example.test/patch", "tags": ["Patch"]},
+                        {"url": "https://example.test/exploit", "tags": ["Exploit"]},
+                    ]
+                )
+            ],
+            ["example.test"],
+        )
+
+    def test_missing_and_malformed_enrichment_remains_optional(self):
+        from .services import _record
+
+        record = _record(
+            {
+                "cve": {
+                    "id": CVE_ID,
+                    "metrics": {
+                        "cvssMetricV40": [
+                            {"cvssData": {"baseScore": float("nan")}},
+                            {"cvssData": {"baseScore": 10**400}},
+                            {"cvssData": {"baseScore": 8, "version": "3.1"}},
+                        ],
+                        "ssvcV203": [{"ssvcData": None}],
+                    },
+                    "configurations": [None],
+                    "affected": {},
+                    "references": ["https://example.test"],
+                }
+            }
+        )
+        for key in ("metrics", "products", "configurations", "affected", "ssvc", "references"):
+            self.assertEqual(record[key], [], key)
+        self.assertEqual(record["metric"], {})
+        self.assertEqual(record["kev"], {})

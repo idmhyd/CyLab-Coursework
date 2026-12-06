@@ -1,0 +1,23 @@
+<div class="cpe-group">
+    <p class="cpe-operator">{% if group.negate %}NOT · {% endif %}{% if group.operator %}{{ group.operator }} group{% else %}Configuration group{% endif %}</p>
+    {% if group.matches %}
+    <div class="cve-table-wrap" tabindex="0" role="region" aria-label="CPE match criteria">
+        <table class="cve-table">
+            <thead><tr><th scope="col">Vendor / product</th><th scope="col">CPE and version criteria</th><th scope="col">Match role</th></tr></thead>
+            <tbody>{% for match in group.matches %}
+                <tr>
+                    <td>{{ match.vendor|default:'—' }} / {{ match.product|default:'—' }}</td>
+                    <td><code>{{ match.criteria }}</code>
+                        {% if match.version %}<small>Version component · <code>{{ match.version }}</code></small>{% endif %}
+                        {% for bound in match.bounds %}<small>{{ bound.label }} · <code>{{ bound.value }}</code></small>{% endfor %}
+                        {% if match.id %}<small>Match criteria ID · {{ match.id }}</small>{% endif %}
+                    </td>
+                    <td>{% if match.vulnerable == True %}Vulnerable match{% elif match.vulnerable == False %}Non-vulnerable condition{% else %}Role not provided{% endif %}</td>
+                </tr>
+            {% endfor %}</tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% for child in group.groups %}{% include 'vulnerabilities/configuration.html' with group=child only %}{% endfor %}
+    {% if group.truncated %}<p>Additional nesting is available in the official NVD record.</p>{% endif %}
+</div>
