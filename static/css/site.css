@@ -636,26 +636,26 @@ code, pre { font-family: var(--mono); }
 .learning-steps li::before { content: counter(step, decimal-leading-zero); color: var(--red); font-weight: 650; }
 .learning-steps h3 { margin-top: 0; }
 .research-panel {
-    background: var(--ink);
-    color: var(--panel);
+    background: #EDEDEB;
+    color: var(--ink);
     border-radius: var(--radius);
     padding: clamp(16px, 3vw, 28px);
 }
-.research-panel .eyebrow { color: #F8B5BA; }
-.research-panel p:not(.eyebrow) { color: #DDD; margin: 0 0 12px; }
+.research-panel .eyebrow { color: var(--red-dark); }
+.research-panel p:not(.eyebrow) { color: var(--muted); margin: 0 0 12px; }
 .research-panel a {
     display: flex;
     align-items: center;
     gap: 9px;
     padding: 11px 12px;
     border-radius: var(--radius);
-    background: #333;
-    color: var(--panel);
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
     font-size: .85rem;
     text-decoration: none;
 }
-.research-panel a:hover { background: #484848; text-decoration: underline; }
-.research-panel a:focus-visible { outline-color: #F8B5BA; }
+.research-panel a:hover { background: var(--paper); text-decoration: underline; }
 .research-panel a .link-arrow { margin-inline-start: auto; }
 .research-panel svg { width: 16px; height: 16px; }
 .landing-cta { padding-block: 28px 4px; }
