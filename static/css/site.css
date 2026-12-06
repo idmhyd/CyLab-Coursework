@@ -629,7 +629,7 @@ th { background: var(--secondary-paper); font-family: var(--mono); }
 .archive-module h3 { margin: 18px 0 8px; }
 .module-description { margin-bottom: 16px; }
 .module-count { margin-top: auto; color: var(--muted); }
-.module-action { margin-top: 16px; }
+.module-action { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; }
 .archive-module:hover .module-action,
 .archive-module:focus-visible .module-action { background: var(--red-dark); }
 

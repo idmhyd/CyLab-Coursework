@@ -57,7 +57,11 @@
                 <h3 id="module-title-{{ forloop.counter }}">{{ path.title }}</h3>
                 <span class="module-description">{{ path.description }}</span>
                 <span class="module-count">{{ path.lab_count }} playable lab{{ path.lab_count|pluralize }}</span>
-                <span class="module-action button" aria-hidden="true">Explore path <span>↗</span></span>
+                <span class="module-action button" aria-hidden="true">Explore path
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+                        <path d="M2 8h11m-4-4 4 4-4 4"/>
+                    </svg>
+                </span>
             </a>
         </li>
         {% endfor %}
