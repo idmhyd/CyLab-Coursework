@@ -45,7 +45,6 @@
             <a class="archive-module" aria-labelledby="module-title-{{ forloop.counter }}" href="{% url 'learning:path' path.slug %}">
                 <span class="module-header" aria-hidden="true">
                     <span class="module-index">{{ forloop.counter|stringformat:'02d' }}</span>
-                    <span class="module-code">{% if path.slug == 'web-security' %}<span lang="ja">ウェブ</span> / {% elif path.slug == 'cryptography' %}<span lang="ja">暗号</span> / {% elif path.slug == 'network-fundamentals' %}<span lang="ja">通信</span> / {% elif path.slug == 'digital-forensics' %}<span lang="ja">鑑識</span> / {% elif path.slug == 'osint-basics' %}<span lang="ja">調査</span> / {% endif %}MODULE_{{ forloop.counter|stringformat:'02d' }}</span>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     {% if path.slug == 'web-security' %}<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/>
                     {% elif path.slug == 'cryptography' %}<path d="M15 3a5 5 0 0 0-5 6L3 16v5h5v-3h3l3-4a5 5 0 1 0 1-11z"/><circle cx="16" cy="8" r="1"/>
@@ -55,11 +54,10 @@
                     </svg>
                 </span>
                 <h3 id="module-title-{{ forloop.counter }}">{{ path.title }}</h3>
-                <span class="module-description">{{ path.description }}</span>
-                <span class="module-count">{{ path.lab_count }} playable lab{{ path.lab_count|pluralize }}</span>
-                <span class="module-action button" aria-hidden="true">Explore path
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-                        <path d="M2 8h11m-4-4 4 4-4 4"/>
+                <span class="module-footer">
+                    <span class="module-count">{{ path.lab_count }} lab{{ path.lab_count|pluralize }}</span>
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+                        <path d="M4 12l8-8M6 4h6v6"/>
                     </svg>
                 </span>
             </a>

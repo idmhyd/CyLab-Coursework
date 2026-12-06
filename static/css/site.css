@@ -14,6 +14,7 @@
     --red: #AD0013;
     --gold: #A67D43;
     --ink: #121312;
+    --navy: #172943;
     --texture: 119 116 91;
     --line: #B5AD98;
     --secondary-paper: #D2CBB9;
@@ -598,6 +599,7 @@ th { background: var(--secondary-paper); font-family: var(--mono); }
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    min-height: 164px;
     height: 100%;
     padding: 16px;
     border: 1px solid var(--module-bg);
@@ -609,46 +611,29 @@ th { background: var(--secondary-paper); font-family: var(--mono); }
     --module-bg: var(--gold);
     --module-ink: var(--ink);
 }
-.archive-modules li:nth-child(3) .archive-module { --module-bg: var(--ink); }
+.archive-modules li:nth-child(3) .archive-module { --module-bg: var(--navy); }
 .archive-modules li:nth-child(4) .archive-module { --module-bg: var(--olive); }
 .archive-modules li:nth-child(5) .archive-module { --module-bg: var(--rust); }
 .archive-module:hover { color: var(--module-ink); }
-.module-header {
+.module-header, .module-footer {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     align-self: stretch;
-    gap: 7px;
-}
-.module-index {
-    display: grid;
-    place-items: center;
-    flex: 0 0 28px;
-    min-height: 28px;
-    border: 1px solid currentColor;
-    font: 800 .85rem/1.4 var(--mono);
-}
-.module-header svg { margin-inline-start: auto; flex: 0 0 auto; }
-.module-code, .module-count { font: 500 .7rem/1.35 var(--mono); text-transform: uppercase; }
-.module-code { min-width: 0; overflow-wrap: anywhere; }
-.archive-module h3 { margin: 16px 0 8px; font-size: 1.15rem; }
-.module-description { margin-bottom: 14px; font-size: .9rem; }
-.module-count { margin-top: auto; }
-.module-action {
-    display: inline-flex;
-    align-items: center;
     gap: 8px;
-    margin-top: 12px;
-    padding: 6px 10px;
-    border-color: currentColor;
-    background: transparent;
-    color: inherit;
-    font-size: .85rem;
 }
-.archive-module:is(:hover, :focus-visible) .module-action {
-    border-color: var(--module-ink);
-    background: var(--module-ink);
-    color: var(--module-bg);
+.module-index, .module-count { font: 500 .75rem/1.35 var(--mono); }
+.module-header, .module-count { opacity: .78; }
+.archive-module h3 {
+    margin: 15px 0 14px;
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.25;
 }
+.module-footer { margin-top: auto; }
+.module-footer svg { flex: 0 0 auto; opacity: .7; }
+.archive-module:is(:hover, :focus-visible) h3 { text-decoration: underline; }
+.archive-module:is(:hover, :focus-visible) .module-footer svg { opacity: 1; }
 
 @media (max-width: 1019px) {
     .archive-modules { grid-template-columns: repeat(3, minmax(0, 1fr)); }
