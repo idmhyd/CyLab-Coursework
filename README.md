@@ -5,12 +5,23 @@ five learning paths and 40 deterministic labs covering web security, cryptograph
 network fundamentals, digital forensics and OSINT.
 
 - Register, sign in and personalise your profile.
+    - Test account credentials (with existing learning progress)
+       - username: testUser
+       - email: test@test.com
+       - password: TEST!12345
 - Practise with hints, simulated terminals and staged investigations.
 - Track progress, XP, levels, achievements and streaks on the dashboard and leaderboard.
-- Search for CVEs using the NVD Vulnerability Explorer.
+- Search and analyse real-world vulnerabilities using data retrieved from the external **NVD CVE API** 2.0 through the Django backend.
 
 CyLab uses Python 3.12–3.14, Django 5.2, PostgreSQL 17, Docker Compose, Django
-templates, CSS and vanilla JavaScript.
+templates, CSS and vanilla JavaScript. The application integrates the external NVD CVE API 2.0 and is deployed on Render.
+The application is deployed on Render using a free hosting plan and a PostgreSQL database.
+
+
+Live demo: https://cylab-coursework.onrender.com. 
+
+Due to Render's free hosting plan, the application may take approximately one minute to start after a period of inactivity. **Please allow some time for the initial page to load.**
+The current database instance is available until January 5, 2027. After this date, the live application may become unavailable due to free-tier hosting limitations.
 
 ## Project structure
 
@@ -19,9 +30,9 @@ templates, CSS and vanilla JavaScript.
 | accounts/ | Authentication, profiles and avatars |
 | config/ | Django settings and root URLs |
 | core/ | Home page, error handling and sitemap |
-| learning/ | Learning paths, lab content and answer validation |
+| learning/ | Learning paths, interactive laboratories, simulation engines and server-side validation |
 | progress/ | Lab state, completions, XP, dashboard and leaderboard |
-| vulnerabilities/ | NVD lookup and result validation |
+| vulnerabilities/ | External NVD API integration, CVE search, filtering and detailed vulnerability analysis |
 | static/, templates/ | Styles, client-side scripts and page templates |
 
 Migrations and tests live with the apps they cover.
