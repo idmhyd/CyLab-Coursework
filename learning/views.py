@@ -190,7 +190,7 @@ def _workspace_definition(challenge):
     return Challenge.objects.values_list("validation_data", flat=True).get(pk=challenge["id"])
 
 
-def _preview_workspace(definition, values):
+def _workspace_checks(definition, values):
     results = []
     unlocked = True
     for stage in definition["stages"]:
@@ -231,13 +231,10 @@ def _workspace_submit(request, challenge):
             except ValueError as error:
                 tools.add_error(None, str(error))
         status = 400 if tools.errors else 200
-    elif action in {"preview", "submit"}:
+    elif action == "submit":
         if not form.is_valid():
-            if action == "submit":
-                messages.error(request, "Check the highlighted fields and try again.")
+            messages.error(request, "Check the highlighted fields and try again.")
             status = 400
-        elif action == "preview":
-            context["workspace_results"] = _preview_workspace(definition, form.cleaned_data)
         else:
             try:
                 result = submit_answer(
@@ -255,7 +252,7 @@ def _workspace_submit(request, challenge):
                 if result.is_correct:
                     _completion_banner(request, result)
                     return _lab_redirect(challenge, context, clear_workspace=True)
-                context["workspace_results"] = _preview_workspace(definition, form.cleaned_data)
+                context["workspace_results"] = _workspace_checks(definition, form.cleaned_data)
                 messages.error(
                     request,
                     "The workspace is incomplete. Use the evidence and stage checks, "

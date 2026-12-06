@@ -143,6 +143,7 @@ class CatalogueWorkspaceTests(TestCase):
                 submit = reverse("learning:submit", args=[slug])
                 page = self.client.get(view)
                 self.assertContains(page, "Submit workspace")
+                self.assertNotContains(page, "Run checks")
                 self.assertNotContains(page, definition["workspace"]["feedback"])
                 public = page.context["challenge"]["task_data"]["workspace"]
                 self.assertNotIn("rules", public["stages"][0])
@@ -153,7 +154,7 @@ class CatalogueWorkspaceTests(TestCase):
                     key: form_field.initial
                     for key, form_field in page.context["form"].fields.items()
                 }
-                initial = self.client.post(submit, {"action": "preview", **defaults})
+                initial = self.client.post(submit, {"action": "submit", **defaults})
                 self.assertContains(initial, "Stage not yet satisfied")
                 evidence = definition["workspace"]["files"]
                 if "open" in definition["workspace"]["tools"]:
@@ -179,10 +180,7 @@ class CatalogueWorkspaceTests(TestCase):
                     {key: incorrect.context["form"][key].value() for key in values}, wrong
                 )
                 if len(public["stages"]) > 1:
-                    results = self.client.post(submit, {"action": "preview", **wrong})
-                    self.assertContains(results, "Complete the previous stage to check this one.")
-                checked = self.client.post(submit, {"action": "preview", **values})
-                self.assertContains(checked, "Stage satisfied", count=len(public["stages"]))
+                    self.assertContains(incorrect, "Complete the previous stage to check this one.")
                 self.assertFalse(
                     Completion.objects.filter(user=self.user, challenge=challenge).exists()
                 )
@@ -200,7 +198,7 @@ class CatalogueWorkspaceTests(TestCase):
                 self.assertContains(repeat, "no additional XP awarded.")
                 self.assertTrue(all(repeat.context["form"][key].value() == "" for key in values))
                 self.assertEqual(
-                    Attempt.objects.filter(user=self.user, challenge=challenge).count(), 4
+                    Attempt.objects.filter(user=self.user, challenge=challenge).count(), 5
                 )
                 saved = Completion.objects.get(user=self.user, challenge=challenge)
                 self.assertEqual(saved.xp_awarded, challenge.xp_reward)
@@ -211,6 +209,15 @@ class CatalogueWorkspaceTests(TestCase):
                     Completion.objects.get(pk=saved.pk).xp_awarded, challenge.xp_reward
                 )
         self.assertEqual(Completion.objects.filter(user=self.user).count(), 43)
+
+    def test_standalone_checks_are_unavailable(self):
+        self.client.force_login(self.user)
+        slug = "session-cookie-policy"
+        response = self.client.post(
+            reverse("learning:submit", args=[slug]), {"action": "preview", **SOLUTIONS[slug]}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Attempt.objects.filter(user=self.user).exists())
 
     def test_multiple_valid_configurations_and_out_of_scope_firewall_rules(self):
         self.client.force_login(self.user)

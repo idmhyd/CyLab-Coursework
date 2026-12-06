@@ -3,7 +3,7 @@
     <p>{{ challenge.task_data.exercise_text|linebreaksbr }}</p>
 </section>
 {% if user.is_authenticated %}
-<form method="post" action="{% url 'learning:submit' challenge.slug %}?{{ state_query }}#workspace-results" class="training-form">
+<form method="post" action="{% url 'learning:submit' challenge.slug %}?{{ state_query }}#lab-feedback" class="training-form">
     {% csrf_token %}
     <div class="lab-layout training-grid">
         <section class="lab-data" aria-labelledby="workspace-tools">
@@ -18,7 +18,7 @@
                     <pre class="evidence" tabindex="0"><code>{{ tool_output }}</code></pre>
                 {% endif %}
             {% elif not workspace_results %}
-                <p>Run the simulation to see how your configuration behaves in these cases.</p>
+                <p>These cases are evaluated when you submit your configuration.</p>
                 {% for stage in workspace_stages %}
                 {% if stage.cases %}
                     <h3>{{ stage.title }}</h3>
@@ -59,11 +59,10 @@
                 </fieldset>
             {% endfor %}
             <div class="training-actions">
-                <button class="secondary" type="submit" name="action" value="preview">Run checks</button>
-                <button type="submit" name="action" value="submit" formaction="{% url 'learning:submit' challenge.slug %}?{{ state_query }}#lab-feedback">Submit workspace</button>
+                <button type="submit" name="action" value="submit">Submit workspace</button>
                 <a href="{% url 'learning:challenge' challenge.slug %}?{{ state_query }}">Reset inputs</a>
             </div>
-            <p class="helptext">Run checks to inspect the supplied cases. A submission must also pass the full objective. XP is awarded once.</p>
+            <p class="helptext">Submit your workspace to validate the objective. XP is awarded once.</p>
         </section>
     </div>
 </form>
@@ -76,7 +75,7 @@
 {% else %}
 <section class="card">
     <h2>Open the workspace</h2>
-    <p>Sign in to use the tools, run checks and save completion.</p>
+    <p>Sign in to use the tools, submit your workspace and save completion.</p>
     <a class="button" href="{% url 'accounts:login' %}?next={{ login_next|urlencode }}">Log in to solve</a>
 </section>
 {% endif %}

@@ -62,8 +62,7 @@ volume for subsequent launches. The NVD API key is optional.
 ## Populate the practical catalogue
 
 See the [complete catalogue](docs/lab-catalogue.md) for all 83 labs and the objectives
-of the 43 practical workspaces. Authenticated learners can run the tools and bounded
-simulation checks, then submit their work for server validation and one-time XP.
+of the 43 practical workspaces. Authenticated learners can run the tools and submit their work for server validation and one-time XP.
 
 After deploying an approved release, use its application environment to run:
 
@@ -78,7 +77,7 @@ Digital Forensics 14 and OSINT Basics 11. The seed can be rerun and retains chal
 IDs, completions, XP and custom labs. Custom published labs contribute to the live
 totals if present. Reset inputs reloads the supplied starting configuration without
 clearing earned XP. Workspace inputs are kept during form actions, and a refresh
-from the lab link starts a new workspace attempt. Stage checks do not award XP.
+from the lab link starts a new workspace attempt. Only successful completion awards XP.
 
 ## Tests
 
