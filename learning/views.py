@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.paginator import InvalidPage, Paginator
 from django.db.models import Sum
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
@@ -15,10 +15,17 @@ from progress.models import TerminalState
 from progress.services import submit_answer
 from progress.terminal import run_command
 
-from .forms import AnswerForm, ChallengeFilterForm, TerminalCommandForm
+from .forms import (
+    AnswerForm,
+    ChallengeFilterForm,
+    TerminalCommandForm,
+    WorkspaceForm,
+    WorkspaceToolForm,
+)
 from .models import Challenge, LearningPath
 from .services import filter_challenges, public_challenges
 from .terminal import MAX_REQUESTS
+from .workspace import checks_pass, run_tool, simulate
 
 
 def filter_state(request, fixed_path=None):
@@ -144,9 +151,108 @@ def investigation_steps(request, challenge):
     return saved_steps(request.user, challenge_definition)
 
 
+def _workspace_context(request, challenge, definition, data=None):
+    workspace = challenge["task_data"]["workspace"]
+    form = WorkspaceForm(data, workspace=workspace)
+    tool_data = data if data is not None and data.get("action") == "tool" else None
+    tools = WorkspaceToolForm(tool_data, workspace=workspace, prefix="tool")
+    context = lab_context(request, challenge, AnswerForm(challenge=challenge))
+    context.update(
+        form=form,
+        tool_form=tools,
+        has_tools=bool(workspace["tools"]),
+        workspace_stages=[
+            {**stage, "inputs": [form[field["key"]] for field in stage["fields"]]}
+            for stage in workspace["stages"]
+        ],
+        educational_feedback=definition["feedback"] if challenge.get("completed") else "",
+    )
+    return context
+
+
+def _workspace_definition(challenge):
+    return Challenge.objects.values_list("validation_data", flat=True).get(pk=challenge["id"])
+
+
+def _preview_workspace(definition, values):
+    results = []
+    unlocked = True
+    for stage in definition["stages"]:
+        if not unlocked:
+            results.append({"title": stage["title"], "locked": True})
+            continue
+        observations = []
+        for rule in stage["rules"]:
+            if not rule.get("visible"):
+                continue
+            try:
+                value = simulate(rule, values)
+                output = (
+                    ("Allowed / yes" if value else "Blocked / no")
+                    if isinstance(value, bool)
+                    else value
+                )
+            except ValueError as error:
+                output = str(error)
+            observations.append({"label": rule["label"], "output": output})
+        unlocked = checks_pass(stage, values)
+        results.append({"title": stage["title"], "observations": observations, "passed": unlocked})
+    return results
+
+
+def _workspace_submit(request, challenge):
+    definition = _workspace_definition(challenge)
+    context = _workspace_context(request, challenge, definition, request.POST)
+    form, tools = context["form"], context["tool_form"]
+    action = request.POST.get("action")
+    status = 200
+    if action == "tool" and context["has_tools"]:
+        if tools.is_valid():
+            try:
+                context["tool_output"] = (
+                    run_tool(definition, **tools.cleaned_data) or "(empty result)"
+                )
+            except ValueError as error:
+                tools.add_error(None, str(error))
+        status = 400 if tools.errors else 200
+    elif action in {"preview", "submit"}:
+        if not form.is_valid():
+            status = 400
+        else:
+            context["workspace_results"] = _preview_workspace(definition, form.cleaned_data)
+            if action == "submit":
+                try:
+                    result = submit_answer(
+                        user=request.user,
+                        challenge_id=challenge["id"],
+                        answer=form.cleaned_data,
+                    )
+                except Challenge.DoesNotExist as error:
+                    raise Http404("This workspace is no longer available.") from error
+                except ValueError:
+                    form.add_error(None, "The workspace changed. Reload the page and try again.")
+                    status = 400
+                else:
+                    if result.is_correct:
+                        context["educational_feedback"] = definition["feedback"]
+                        context["workspace_completed"] = True
+                        context["workspace_xp"] = result.xp_awarded
+                    else:
+                        context["workspace_incorrect"] = True
+    else:
+        return HttpResponseBadRequest("Unknown workspace action.")
+    return render(request, "learning/challenge.html", context, status=status)
+
+
 @require_GET
 def challenge_detail(request, slug):
     challenge = get_object_or_404(public_challenges(request.user), slug=slug)
+    if challenge["exercise_format"] == "workspace":
+        return render(
+            request,
+            "learning/challenge.html",
+            _workspace_context(request, challenge, _workspace_definition(challenge)),
+        )
     return render(
         request,
         "learning/challenge.html",
@@ -162,6 +268,8 @@ def challenge_detail(request, slug):
 @require_POST
 def challenge_submit(request, slug):
     challenge = get_object_or_404(public_challenges(request.user), slug=slug)
+    if challenge["exercise_format"] == "workspace":
+        return _workspace_submit(request, challenge)
     form = AnswerForm(
         request.POST,
         challenge=challenge,

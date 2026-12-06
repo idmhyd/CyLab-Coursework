@@ -49,7 +49,7 @@ class PageHTML(HTMLParser):
 class QualityTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_challenges", stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         cls.user = get_user_model().objects.create_user(
             username="quality", email="private@example.com"
         )

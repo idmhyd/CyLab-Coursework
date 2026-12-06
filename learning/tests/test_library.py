@@ -25,7 +25,7 @@ from progress.services import progress_summary, submit_answer, total_xp
 class LibraryTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_challenges", stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         cls.user = get_user_model().objects.create_user(
             username="library-solver", bio="Keep my bio"
         )
@@ -41,7 +41,8 @@ class LibraryTests(TestCase):
             {"easy": 15, "medium": 15, "hard": 10},
         )
         self.assertEqual(
-            set(d["exercise_format"] for d in CHALLENGE_LIBRARY), set(Challenge.Format.values)
+            set(d["exercise_format"] for d in CHALLENGE_LIBRARY),
+            set(Challenge.Format.values) - {Challenge.Format.WORKSPACE},
         )
         for path in LearningPath.objects.all():
             labs = [d for d in CHALLENGE_LIBRARY if d["path"] == path.slug]
@@ -281,7 +282,7 @@ class LibraryTests(TestCase):
         )
         custom_record = Challenge.objects.filter(pk=custom.pk).values().get()
         for _ in range(2):
-            call_command("seed_challenges", stdout=StringIO())
+            call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         self.assertEqual([list(model.objects.order_by("pk").values()) for model in models], records)
         self.assertEqual(
             list(
@@ -297,7 +298,7 @@ class LibraryTests(TestCase):
         challenge = Challenge.objects.get(slug="hex-dispatch")
         submit_answer(user=self.user, challenge_id=challenge.pk, answer="trust but verify")
         with override_settings(CYLAB_DIFFICULTY_XP={"easy": 60, "medium": 120, "hard": 180}):
-            call_command("seed_challenges", stdout=StringIO())
+            call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         challenge.refresh_from_db()
         self.assertEqual(challenge.xp_reward, 120)
         self.assertEqual(total_xp(self.user), 100)

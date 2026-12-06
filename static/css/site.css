@@ -755,3 +755,29 @@ code, pre { font-family: var(--mono); }
     .curriculum-grid { grid-template-columns: minmax(0, 1fr); }
     .landing-hero h1 { font-size: clamp(2.2rem, 11.5vw, 3.65rem); }
 }
+
+/* Training workspaces */
+.training-objective, .training-results { margin-bottom: 20px; }
+.training-objective h2, .training-results h2 { margin-top: 0; }
+.training-objective p, .training-checks dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.training-form .training-grid { margin-bottom: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.training-form textarea, .training-form select {
+    display: block; width: 100%; padding: 9px; font: inherit; color: var(--ink);
+    background: var(--panel); border: 1px solid var(--control-line);
+}
+.training-form textarea { resize: vertical; font-family: var(--mono); }
+.training-stage { min-width: 0; margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); }
+.training-stage legend { font-weight: 650; }
+.training-stage > div { margin-block: 8px; }
+.training-stage .hint { margin-top: 10px; padding-top: 6px; }
+.training-checks h3, .training-checks h4 { margin: 12px 0 6px; }
+.training-checks dl { display: grid; gap: 7px; }
+.training-checks dl > div {
+    padding: 8px 10px; background: var(--secondary-paper); border-radius: var(--radius);
+}
+.training-checks dd { margin: 2px 0 0; font-weight: 600; }
+.training-checks .completion, .training-results .completion { color: var(--olive); }
+.training-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 760px) {
+    .training-form .training-grid { grid-template-columns: minmax(0, 1fr); }
+}

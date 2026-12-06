@@ -29,6 +29,7 @@ class Challenge(models.Model):
         LOG = "log", "Log analysis"
         HTTP = "http", "HTTP/security analysis"
         INVESTIGATION = "investigation", "Multi-step investigation"
+        WORKSPACE = "workspace", "Practical workspace"
         MULTIPLE_CHOICE = "multiple_choice", "Multiple choice"
 
     exercise_format = models.CharField(max_length=20, choices=Format.choices, default=Format.TEXT)

@@ -1,0 +1,87 @@
+<section class="card training-objective" aria-labelledby="workspace-objective">
+    <h2 id="workspace-objective">Objective</h2>
+    <p>{{ challenge.task_data.exercise_text|linebreaksbr }}</p>
+</section>
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'learning:submit' challenge.slug %}?{{ state_query }}#workspace-results" class="training-form">
+    {% csrf_token %}
+    <div class="lab-layout training-grid">
+        <section class="lab-data" aria-labelledby="workspace-tools">
+            <h2 id="workspace-tools">{% if has_tools %}Tools and evidence{% else %}Simulation{% endif %}</h2>
+            <p class="muted">All inputs operate on isolated training data.</p>
+            {% if has_tools %}
+                {% include '_form_errors.html' with form=tool_form %}
+                {{ tool_form.as_div }}
+                <button class="secondary" type="submit" name="action" value="tool" formaction="{% url 'learning:submit' challenge.slug %}?{{ state_query }}#workspace-tools" formnovalidate>Run tool</button>
+                {% if tool_output is not None and tool_output != "" %}
+                    <h3>Tool output</h3>
+                    <pre class="evidence" tabindex="0"><code>{{ tool_output }}</code></pre>
+                {% endif %}
+            {% elif not workspace_results %}
+                <p>Run the simulation to see how your configuration behaves in these cases.</p>
+                {% for stage in workspace_stages %}
+                {% if stage.cases %}
+                    <h3>{{ stage.title }}</h3>
+                    <ul>{% for case in stage.cases %}<li>{{ case }}</li>{% endfor %}</ul>
+                {% endif %}
+                {% endfor %}
+            {% endif %}
+            {% if workspace_results %}
+            <section class="training-checks" aria-labelledby="workspace-results" aria-live="polite">
+                <h3 id="workspace-results">Check results</h3>
+                {% for result in workspace_results %}
+                    <h4>{{ result.title }}</h4>
+                    {% if result.locked %}
+                        <p class="muted">Complete the previous stage to check this one.</p>
+                    {% else %}
+                        {% if result.passed %}<p class="completion">Stage satisfied</p>
+                        {% else %}<p>Stage not yet satisfied</p>{% endif %}
+                        {% if result.observations %}
+                            <dl>{% for observation in result.observations %}
+                                <div><dt>{{ observation.label }}</dt><dd>{{ observation.output }}</dd></div>
+                            {% endfor %}</dl>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </section>
+            {% endif %}
+        </section>
+        <section class="lab-answer" aria-labelledby="workspace-inputs">
+            <h2 id="workspace-inputs">Workspace</h2>
+            {% include '_form_errors.html' %}
+            {% for stage in workspace_stages %}
+                <fieldset class="training-stage">
+                    <legend>{{ forloop.counter }}. {{ stage.title }}</legend>
+                    {% for input in stage.inputs %}<div>{{ input.as_field_group }}</div>{% endfor %}
+                    <details class="hint"><summary>Hint</summary><p>{{ stage.hints.0 }}</p>
+                        <details><summary>More guidance</summary><p>{{ stage.hints.1 }}</p></details>
+                    </details>
+                </fieldset>
+            {% endfor %}
+            <div class="training-actions">
+                <button class="secondary" type="submit" name="action" value="preview">Run checks</button>
+                <button type="submit" name="action" value="submit">Submit workspace</button>
+                <a href="{% url 'learning:challenge' challenge.slug %}?{{ state_query }}">Reset inputs</a>
+            </div>
+            <p class="helptext">Run checks to inspect the supplied cases. A submission must also pass the full objective. XP is awarded once.</p>
+        </section>
+    </div>
+</form>
+{% if workspace_completed or workspace_incorrect or educational_feedback %}
+<section class="card training-results" aria-labelledby="workspace-feedback" aria-live="polite">
+    <h2 id="workspace-feedback">Feedback</h2>
+    {% if workspace_completed %}
+        {% if workspace_xp %}<p class="completion">Challenge completed! You earned {{ workspace_xp }} XP.</p>
+        {% else %}<p class="completion">Correct again. No additional XP awarded.</p>{% endif %}
+    {% endif %}
+    {% if workspace_incorrect %}<p>The workspace is incomplete. Use the evidence and stage checks, then try again.</p>{% endif %}
+    {% if educational_feedback %}<p>{{ educational_feedback }}</p>{% endif %}
+</section>
+{% endif %}
+{% else %}
+<section class="card">
+    <h2>Open the workspace</h2>
+    <p>Sign in to use the tools, run checks and save completion.</p>
+    <a class="button" href="{% url 'accounts:login' %}?next={{ login_next|urlencode }}">Log in to solve</a>
+</section>
+{% endif %}

@@ -2,6 +2,8 @@
 
 from django.contrib.auth.hashers import check_password
 
+from .workspace import checks_pass, validate_input
+
 
 def normalise_answer(answer):
     return answer.strip().casefold()
@@ -21,6 +23,9 @@ def step_keys(task_data):
 
 
 def validate_payload(challenge, answer):
+    if challenge.exercise_format == "workspace":
+        validate_input(challenge.validation_data, answer)
+        return
     if challenge.exercise_format == "investigation":
         keys = step_keys(challenge.task_data)
         if not keys or not isinstance(answer, dict) or set(answer) != set(keys):
@@ -66,6 +71,8 @@ def hashed_steps(challenge, answer):
 
 def answer_is_correct(challenge, answer):
     validate_payload(challenge, answer)
+    if challenge.exercise_format == "workspace":
+        return all(checks_pass(stage, answer) for stage in challenge.validation_data["stages"])
     if challenge.exercise_format == "multiple_choice":
         return hashed_choice(challenge, answer)
     if challenge.exercise_format == "investigation":
