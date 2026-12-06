@@ -3,6 +3,7 @@ from django import forms
 from .models import Challenge, LearningPath
 from .terminal import MAX_COMMAND
 from .validation import step_keys
+from .workspace import MAX_ENTRY, MAX_TOOL_INPUT
 
 
 class AnswerForm(forms.Form):
@@ -119,3 +120,52 @@ class TerminalCommandForm(forms.Form):
             }
         ),
     )
+
+
+class WorkspaceForm(forms.Form):
+    def __init__(self, *args, workspace, **kwargs):
+        super().__init__(*args, **kwargs)
+        for stage in workspace["stages"]:
+            for spec in stage["fields"]:
+                widget = (
+                    forms.Textarea(attrs={"rows": 4}) if spec["multiline"] else forms.TextInput()
+                )
+                self.fields[spec["key"]] = forms.CharField(
+                    label=spec["label"],
+                    initial=spec["initial"],
+                    help_text=spec["help_text"],
+                    widget=widget,
+                    required=False,
+                    max_length=MAX_ENTRY,
+                    strip=False,
+                )
+
+
+class WorkspaceToolForm(forms.Form):
+    operation = forms.ChoiceField()
+    filename = forms.ChoiceField(label="Evidence file", required=False)
+    value = forms.CharField(
+        label="Tool input",
+        required=False,
+        max_length=MAX_TOOL_INPUT,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    key = forms.CharField(
+        label="Key or shift (if required)", required=False, max_length=128, strip=False
+    )
+
+    def __init__(self, *args, workspace, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["operation"].choices = workspace["tools"]
+        self.fields["filename"].choices = [
+            ("", "Choose a file"),
+            *((name, name) for name in workspace["files"]),
+        ]
+        if not workspace["files"]:
+            del self.fields["filename"]
+        operations = {operation for operation, _ in workspace["tools"]}
+        if operations <= {"open", "sha256-file", "hex-file", "crc32"}:
+            del self.fields["value"]
+        if not operations & {"caesar", "vigenere", "xor", "hmac"}:
+            del self.fields["key"]

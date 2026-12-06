@@ -117,7 +117,7 @@ class StreakTests(SimpleTestCase):
 class GamificationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_challenges", verbosity=0)
+        call_command("seed_challenges", legacy_only=True, verbosity=0)
         cls.user = get_user_model().objects.create_user(
             username="learner", email="private@example.com", bio="Private learning bio"
         )

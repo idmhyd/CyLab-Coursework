@@ -33,7 +33,7 @@ handler500 = "core.views.server_error"
 class ReadinessTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_challenges", stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
 
     def setUp(self):
         cache.clear()

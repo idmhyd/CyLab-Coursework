@@ -10,6 +10,9 @@
     {% if challenge.completed %}<p class="completion">✓ Completed — your XP has already been awarded.</p>{% endif %}
     <p class="lead">{{ challenge.description }}</p>
 </section>
+{% if challenge.exercise_format == 'workspace' %}
+    {% include 'learning/workspace.html' %}
+{% else %}
 <div class="lab-layout">
     <section class="lab-data" aria-labelledby="data-title">
         <h2 id="data-title">Exercise evidence</h2>
@@ -56,6 +59,7 @@
         {% endif %}
     </section>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}{% if challenge.exercise_format == 'terminal' %}<script src="{% static 'js/terminal.js' %}" defer></script>{% endif %}{% endblock %}

@@ -104,7 +104,7 @@ class VirtualFilesystemTests(SimpleTestCase):
 class AdvancedLabTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_challenges", stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         cls.user = get_user_model().objects.create_user(username="advanced-solver")
         cls.other = get_user_model().objects.create_user(username="other-advanced")
         cls.investigation = Challenge.objects.get(slug="gateway-case")
@@ -356,7 +356,7 @@ class AdvancedLabTests(TestCase):
         ]
         snapshots = [list(model.objects.order_by("pk").values()) for model in models]
         for _ in range(2):
-            call_command("seed_challenges", stdout=StringIO())
+            call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         self.assertEqual(
             [list(model.objects.order_by("pk").values()) for model in models], snapshots
         )
@@ -365,7 +365,7 @@ class AdvancedLabTests(TestCase):
         Challenge.objects.filter(slug__in=[d["slug"] for d in ADVANCED_EXERCISES]).delete()
         old_slugs = [d["slug"] for d in PHASE_FOUR_LIBRARY]
         snapshot = list(Challenge.objects.order_by("pk").values())
-        call_command("seed_challenges", stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         self.assertEqual(Challenge.objects.count(), 40)
         self.assertEqual(
             list(Challenge.objects.filter(slug__in=old_slugs).order_by("pk").values()), snapshot

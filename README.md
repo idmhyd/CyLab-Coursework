@@ -1,7 +1,7 @@
 # CyLab
 
 CyLab is a cybersecurity learning platform for university coursework. It offers
-five learning paths and 40 deterministic labs covering web security, cryptography,
+five learning paths and 83 labs covering web security, cryptography,
 network fundamentals, digital forensics and OSINT.
 
 - Register, sign in and personalise your profile.
@@ -58,6 +58,27 @@ docker compose -p cylab-coursework up -d --wait
 
 Open <http://127.0.0.1:8007/> and register. Keep the local .env and PostgreSQL
 volume for subsequent launches. The NVD API key is optional.
+
+## Populate the practical catalogue
+
+See the [complete catalogue](docs/lab-catalogue.md) for all 83 labs and the objectives
+of the 43 practical workspaces. Authenticated learners can run the tools and bounded
+simulation checks, then submit their work for server validation and one-time XP.
+
+After deploying an approved release, use its application environment to run:
+
+```bash
+python manage.py migrate --noinput
+python manage.py seed_challenges
+python manage.py shell -c 'from django.db.models import Count; from learning.models import Challenge; print(list(Challenge.objects.filter(is_published=True).order_by().values("path__slug").annotate(total=Count("pk")).order_by("path__slug")))'
+```
+
+The managed counts are Web Security 23, Cryptography 18, Network Fundamentals 17,
+Digital Forensics 14 and OSINT Basics 11. The seed can be rerun and retains challenge
+IDs, completions, XP and custom labs. Custom published labs contribute to the live
+totals if present. Reset inputs reloads the supplied starting configuration without
+clearing earned XP. Workspace inputs are kept during form actions, and a refresh
+from the lab link starts a new workspace attempt. Stage checks do not award XP.
 
 ## Tests
 

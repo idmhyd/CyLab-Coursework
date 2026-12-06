@@ -11,12 +11,19 @@ class RegistrationForm(UserCreationForm):
         label="Username",
         help_text="Maximum 30 characters.",
     )
+
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("username", "email")
 
 
 class ProfileForm(forms.ModelForm):
+    display_name = forms.CharField(
+        max_length=30,
+        required=False,
+        help_text="Up to 30 characters. Leave blank to use your username.",
+        widget=forms.TextInput(attrs={"autocomplete": "nickname"}),
+    )
     avatar_file = forms.FileField(
         label="Upload or replace photo",
         required=False,
@@ -39,12 +46,10 @@ class ProfileForm(forms.ModelForm):
         fields = ("display_name", "bio", "preferred_path", "featured_achievements")
         labels = {"bio": "Short bio", "preferred_path": "Current learning focus"}
         help_texts = {
-            "display_name": "Up to 30 characters. Leave blank to use your username.",
             "bio": "Up to 280 characters. Plain text only.",
             "preferred_path": "Optional: choose the Learning Path you want to focus on.",
         }
         widgets = {
-            "display_name": forms.TextInput(attrs={"autocomplete": "nickname"}),
             "bio": forms.Textarea(attrs={"rows": 4, "maxlength": 280}),
         }
 

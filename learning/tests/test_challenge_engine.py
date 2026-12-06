@@ -16,7 +16,7 @@ from progress.services import submit_answer, total_xp
 class ChallengeEngineTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_challenges", stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         cls.user = get_user_model().objects.create_user(username="solver")
         cls.other = get_user_model().objects.create_user(username="other")
         cls.challenge = Challenge.objects.get(slug="cookie-inspection")
@@ -108,8 +108,8 @@ class ChallengeEngineTests(TestCase):
         self.solve()
         ids = dict(Challenge.objects.values_list("slug", "pk"))
         hashes = dict(Challenge.objects.values_list("slug", "answer_hash"))
-        call_command("seed_challenges", stdout=StringIO())
-        call_command("seed_challenges", stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
+        call_command("seed_challenges", legacy_only=True, stdout=StringIO())
         self.assertEqual(ids, dict(Challenge.objects.values_list("slug", "pk")))
         self.assertEqual(hashes, dict(Challenge.objects.values_list("slug", "answer_hash")))
         self.assertEqual(Challenge.objects.count(), 40)
