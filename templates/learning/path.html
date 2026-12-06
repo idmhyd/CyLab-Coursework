@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}{% if path %}{{ path.title }}{% else %}Challenge library{% endif %} — CyLab{% endblock %}
 {% block content %}
-<section class="page-heading">
+<section class="page-heading{% if path %} subject-heading path-{{ path.slug }}{% endif %}">
     {% if path %}<a href="{% url 'learning:library' %}?{{ filter_query }}">← Challenge library</a>{% endif %}
     <p class="eyebrow">{% if path %}LEARNING PATH{% else %}CONTROLLED PRACTICE · REAL SKILLS{% endif %}</p>
     <h1>{% if path %}{{ path.title }}{% else %}Challenge library{% endif %}</h1>

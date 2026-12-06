@@ -5,7 +5,7 @@
 <section class="page-heading">
     <a href="{{ back_url }}">← {{ back_label }}</a>
     <p class="eyebrow">INTERACTIVE LAB · {{ challenge.difficulty|upper }} · {{ challenge.xp_reward }} XP</p>
-    <p class="muted">{{ challenge.path__title }} · {{ challenge.format_label }}</p>
+    <p class="lab-subject"><span class="subject-label path-{{ challenge.path__slug }}">{{ challenge.path__title }}</span> · {{ challenge.format_label }}</p>
     <h1>{{ challenge.title }}</h1>
     {% if challenge.completed %}<p class="completion">✓ Completed — your XP has already been awarded.</p>{% endif %}
     <p class="lead">{{ challenge.description }}</p>

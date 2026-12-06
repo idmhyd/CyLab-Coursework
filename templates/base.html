@@ -14,32 +14,37 @@
 <meta property="og:title" content="{{ page_title }}">
 <meta property="og:description" content="{{ page_description }}">
 <meta property="og:url" content="{{ canonical_url }}">
-<link rel="stylesheet" href="{% static 'css/site.css' %}?v=archive-4">
+<link rel="stylesheet" href="{% static 'css/site.css' %}?v=red-academic-1">
 <script src="{% static 'js/explorer.js' %}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
 <div class="wrap masthead">
-<a class="brand" href="{% url 'core:home' %}"><span aria-hidden="true">▣</span> CyLab</a>
+<a class="brand" href="{% url 'core:home' %}"><span class="brand-mark" aria-hidden="true">C.</span> CyLab</a>
+<nav class="nav-links" aria-label="Main navigation">{% include '_navigation.html' %}</nav>
 <div class="account-nav">
-<span class="masthead-japanese" lang="ja">サイバー研究所</span>
 {% if user.is_authenticated %}
 <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="account-link" type="submit">Log out</button></form>
 {% else %}
-<a class="account-link" href="{% url 'accounts:login' %}"{% if current_view == 'accounts:login' %} aria-current="page"{% endif %}>Sign in <span aria-hidden="true">↗</span></a>
-{% block register_link %}<a class="account-link" href="{% url 'accounts:register' %}"{% if current_view == 'accounts:register' %} aria-current="page"{% endif %}>Get started</a>{% endblock %}
+<a class="account-link" href="{% url 'accounts:login' %}"{% if current_view == 'accounts:login' %} aria-current="page"{% endif %}>Sign in</a>
+<a class="account-link account-register" href="{% url 'accounts:register' %}"{% if current_view == 'accounts:register' %} aria-current="page"{% endif %}>Register</a>
 {% endif %}
 </div>
 </div>
-{% block navigation %}<nav class="wrap nav-links site-nav" aria-label="Main navigation">{% include '_navigation.html' %}</nav>{% endblock %}
 </header>
 <main id="main" class="wrap" tabindex="-1">{% if messages %}<ul class="feedback" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}{% block content %}
 
 {% endblock %}
 </main>
-<footer class="wrap">
-<p>CyLab · A place to build your cybersecurity foundations.</p>
+<footer class="wrap site-footer">
+<div class="footer-heading"><a href="{% url 'core:home' %}">CyLab<span>.</span></a><span>© {% now "Y" %}</span></div>
+<nav aria-label="Footer navigation">
+<a href="{% url 'core:home' %}#paths">Learning paths</a>
+<a href="{% url 'learning:library' %}">Challenge library</a>
+<a href="{% url 'vulnerabilities:explorer' %}">Vulnerability Explorer</a>
+</nav>
+<p>A platform for responsible cybersecurity education.</p>
 <p>Educational exercises only. Practise on systems you own or have permission to use.</p>
 </footer>
 {% block scripts %}{% endblock %}

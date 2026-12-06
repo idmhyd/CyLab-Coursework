@@ -1,51 +1,56 @@
 {% extends 'base.html' %}
-{% load static %}
-{% block register_link %}{% endblock %}
-{% block navigation %}{% endblock %}
 {% block content %}
-<section class="archive-window" aria-labelledby="archive-title">
-    <div class="window-title">
-        <span><span aria-hidden="true">▣</span> CYLAB.EXE</span>
-        <span class="window-controls" aria-hidden="true">_ ▫ ×</span>
+<section class="landing-hero" aria-labelledby="hero-title">
+    <p class="eyebrow">Cybersecurity / Education / Practice</p>
+    <h1 id="hero-title">Master the<br> fundamentals.<br> <span>Go further.</span></h1>
+    <p class="hero-intro">Develop practical cybersecurity skills through interactive laboratories and structured learning paths.</p>
+    <div class="landing-actions">
+        <a class="button" href="#paths">Start learning {% include '_arrow_up_right.html' %}</a>
+        <a class="button secondary" href="{% url 'learning:library' %}">Browse labs</a>
     </div>
-    <nav class="nav-links window-menu" aria-label="Main navigation">{% include '_navigation.html' %}</nav>
-    <div class="archive-hero">
-        <div class="hero-copy">
-            <p class="archive-location">TOKYO NET / 1999</p>
-            <p class="hero-japanese" lang="ja">サイバー研究所</p>
-            <h1 id="archive-title">CYBER<br>ACADEMY</h1>
-            <p class="hero-tagline">CONNECT. LEARN. DECODE.</p>
-            <p class="hero-description">Your journey into the<br class="hero-break"> digital world starts here.</p>
-            {% if user.is_authenticated %}
-            <a class="button start-button" href="{% url 'learning:library' %}"><span aria-hidden="true">▶</span> Start game</a>
-            {% else %}
-            <a class="button start-button" href="{% url 'accounts:register' %}"><span aria-hidden="true">▶</span> Start game</a>
-            {% endif %}
-            <p class="archive-issue">ISSUE 01 / CYLAB SYSTEMS</p>
-        </div>
-        <figure class="hero-figure" aria-hidden="true">
-            <img src="{% static 'images/archive-network.svg' %}" alt="" width="348" height="560">
-        </figure>
-    </div>
-    <div class="window-status"><span>● SYSTEM ONLINE</span><span>VERSION 01.00</span></div>
+    <dl class="landing-stats" aria-label="CyLab statistics">
+        <div><dt>Learning paths</dt><dd>{{ paths|length|stringformat:'02d' }}</dd></div>
+        <div><dt>Practical labs</dt><dd>{{ mission_count|stringformat:'02d' }}</dd></div>
+        <div><dt>Difficulty levels</dt><dd>{{ level_count|stringformat:'02d' }}</dd></div>
+    </dl>
 </section>
-<dl class="archive-stats" aria-label="CyLab statistics">
-    <div><dt>Learning paths</dt><dd>{{ paths|length|stringformat:'02d' }}</dd></div>
-    <div><dt>Missions</dt><dd>{{ mission_count|stringformat:'02d' }}</dd></div>
-    <div><dt>Levels</dt><dd>{{ level_count|stringformat:'02d' }}</dd></div>
-</dl>
-<section class="archive-directory" id="paths" aria-labelledby="directory-title">
-    <p class="eyebrow">02 / DIRECTORY</p>
-    <h2 id="directory-title">SELECT YOUR MISSION.</h2>
-    <p class="directory-subtitle"><span lang="ja">任務選択</span> — Learning paths</p>
-    {% if paths %}
-    <ul class="archive-modules">
+<section class="landing-section" aria-labelledby="about-title">
+    <p class="eyebrow">01 — About CyLab</p>
+    <h2 id="about-title">Designed for curious minds.</h2>
+    <p>CyLab provides a structured environment for exploring essential cybersecurity topics, from web vulnerabilities to digital investigations.</p>
+    <div class="feature-grid">
+        <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg>
+            <h3>Practical learning</h3>
+            <p>Apply your knowledge through interactive exercises.</p>
+        </div>
+        <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-9-2v14c3 0 6 0 9 2 3-2 6-2 9-2V4c-3 0-6 0-9 2zm0 0v14"/></svg>
+            <h3>Structured curriculum</h3>
+            <p>Progress from basic concepts to advanced challenges.</p>
+        </div>
+        <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20v-8h4v8zm7 0V4h4v16zm7 0V8h4v12z"/></svg>
+            <h3>Personal progress</h3>
+            <p>Track completed laboratories and earned XP.</p>
+        </div>
+        <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 6 6"/></svg>
+            <h3>Security research</h3>
+            <p>Explore real-world vulnerability records.</p>
+        </div>
+    </div>
+</section>
+<section class="landing-section" id="paths" aria-labelledby="curriculum-title">
+    <p class="eyebrow">02 — The curriculum</p>
+    <h2 id="curriculum-title">Explore the learning paths.</h2>
+    <ul class="curriculum-grid">
         {% for path in paths %}
         <li>
-            <a class="archive-module" aria-labelledby="module-title-{{ forloop.counter }}" href="{% url 'learning:path' path.slug %}">
-                <span class="module-header" aria-hidden="true">
-                    <span class="module-index">{{ forloop.counter|stringformat:'02d' }}</span>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <a class="curriculum-card path-{{ path.slug }}" href="{% url 'learning:path' path.slug %}" aria-labelledby="path-title-{{ forloop.counter }}" aria-describedby="path-count-{{ forloop.counter }}">
+                <span class="curriculum-top" aria-hidden="true">
+                    <span>{{ forloop.counter|stringformat:'02d' }}</span>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     {% if path.slug == 'web-security' %}<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/>
                     {% elif path.slug == 'cryptography' %}<path d="M15 3a5 5 0 0 0-5 6L3 16v5h5v-3h3l3-4a5 5 0 1 0 1-11z"/><circle cx="16" cy="8" r="1"/>
                     {% elif path.slug == 'network-fundamentals' %}<path d="M12 7v5m-6 4v-4h12v4"/><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
@@ -53,17 +58,44 @@
                     {% else %}<circle cx="10" cy="10" r="5"/><path d="m14 14 6 6M10 8v4m-2-2h4"/>{% endif %}
                     </svg>
                 </span>
-                <h3 id="module-title-{{ forloop.counter }}">{{ path.title }}</h3>
-                <span class="module-footer">
-                    <span class="module-count">{{ path.lab_count }} lab{{ path.lab_count|pluralize }}</span>
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-                        <path d="M4 12l8-8M6 4h6v6"/>
-                    </svg>
+                <h3 id="path-title-{{ forloop.counter }}">{{ path.title }}</h3>
+                <span class="curriculum-bottom">
+                    <span id="path-count-{{ forloop.counter }}">{{ path.lab_count }} practical lab{{ path.lab_count|pluralize }}</span>
+                    {% include '_arrow_up_right.html' %}
                 </span>
             </a>
         </li>
         {% endfor %}
+        <li>
+            <a class="curriculum-card curriculum-library" href="{% url 'learning:library' %}" aria-labelledby="curriculum-library-title">
+                <span class="curriculum-top" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18l-3-5H6zm1 4h16M4 17h16"/></svg></span>
+                <h3 id="curriculum-library-title">All challenges</h3>
+                <span class="curriculum-bottom">Explore the library {% include '_arrow_up_right.html' %}</span>
+            </a>
+        </li>
     </ul>
-    {% else %}<p>Learning paths will appear after database migrations are applied.</p>{% endif %}
+</section>
+<section class="landing-section" aria-labelledby="process-title">
+    <p class="eyebrow">03 — How it works</p>
+    <h2 id="process-title">Learn at your own pace.</h2>
+    <ol class="learning-steps">
+        <li><div><h3>Choose a topic</h3><p>Explore the available cybersecurity disciplines.</p></div></li>
+        <li><div><h3>Solve practical challenges</h3><p>Analyse evidence and submit your findings.</p></div></li>
+        <li><div><h3>Build your knowledge</h3><p>Earn XP and track your completed exercises.</p></div></li>
+    </ol>
+</section>
+<section class="research-panel" aria-labelledby="research-title">
+    <p class="eyebrow">04 — Vulnerability Explorer</p>
+    <h2 id="research-title">Connect theory with reality.</h2>
+    <p>Explore documented vulnerabilities and discover how security concepts apply to real systems.</p>
+    <a href="{% url 'vulnerabilities:explorer' %}">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 6 6"/></svg>
+        Explore CVE records <svg class="link-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+    </a>
+</section>
+<section class="landing-cta" aria-labelledby="begin-title">
+    <h2 id="begin-title">Ready to begin?</h2>
+    <p>Your cybersecurity learning journey starts here.</p>
+    <a class="button" href="#paths">Explore learning paths {% include '_arrow_up_right.html' %}</a>
 </section>
 {% endblock %}
