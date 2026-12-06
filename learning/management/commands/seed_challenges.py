@@ -69,15 +69,26 @@ class Command(BaseCommand):
     help = "Create or refresh the managed labs without changing identifiers or user progress."
 
     def add_arguments(self, parser):
-        parser.add_argument(
+        scope = parser.add_mutually_exclusive_group()
+        scope.add_argument(
             "--legacy-only",
             action="store_true",
             help="Refresh only the original 40 definitions; useful for regression fixtures.",
         )
 
+        scope.add_argument(
+            "--workspaces-only",
+            action="store_true",
+            help="Populate or refresh the 43 practical workspaces without updating legacy labs.",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
-        definitions = LEGACY_LABS if options["legacy_only"] else CHALLENGE_LIBRARY
+        definitions = CHALLENGE_LIBRARY
+        if options["legacy_only"]:
+            definitions = LEGACY_LABS
+        elif options["workspaces_only"]:
+            definitions = PRACTICAL_LABS
         slugs = [exercise["slug"] for exercise in definitions]
         if len(set(slugs)) != len(slugs):
             raise CommandError("Duplicate challenge identifiers in library.")
