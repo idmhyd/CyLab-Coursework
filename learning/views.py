@@ -151,9 +151,25 @@ def investigation_steps(request, challenge):
     return saved_steps(request.user, challenge_definition)
 
 
+def _completion_banner(request, result):
+    if result.created:
+        messages.success(request, f"Challenge completed! You earned {result.xp_awarded} XP.")
+    else:
+        messages.success(
+            request, "Correct again. This challenge is already completed; no additional XP awarded."
+        )
+
+
+def _lab_redirect(challenge, context, *, clear_workspace=False):
+    url = reverse("learning:challenge", args=[challenge["slug"]])
+    clear = "&submitted=1" if clear_workspace else ""
+    return redirect(f"{url}?{context['state_query']}{clear}#lab-feedback")
+
+
 def _workspace_context(request, challenge, definition, data=None):
     workspace = challenge["task_data"]["workspace"]
-    form = WorkspaceForm(data, workspace=workspace)
+    clear = data is None and challenge.get("completed") and request.GET.get("submitted") == "1"
+    form = WorkspaceForm(data, workspace=workspace, clear=clear)
     tool_data = data if data is not None and data.get("action") == "tool" else None
     tools = WorkspaceToolForm(tool_data, workspace=workspace, prefix="tool")
     context = lab_context(request, challenge, AnswerForm(challenge=challenge))
@@ -217,28 +233,34 @@ def _workspace_submit(request, challenge):
         status = 400 if tools.errors else 200
     elif action in {"preview", "submit"}:
         if not form.is_valid():
-            status = 400
-        else:
-            context["workspace_results"] = _preview_workspace(definition, form.cleaned_data)
             if action == "submit":
-                try:
-                    result = submit_answer(
-                        user=request.user,
-                        challenge_id=challenge["id"],
-                        answer=form.cleaned_data,
-                    )
-                except Challenge.DoesNotExist as error:
-                    raise Http404("This workspace is no longer available.") from error
-                except ValueError:
-                    form.add_error(None, "The workspace changed. Reload the page and try again.")
-                    status = 400
-                else:
-                    if result.is_correct:
-                        context["educational_feedback"] = definition["feedback"]
-                        context["workspace_completed"] = True
-                        context["workspace_xp"] = result.xp_awarded
-                    else:
-                        context["workspace_incorrect"] = True
+                messages.error(request, "Check the highlighted fields and try again.")
+            status = 400
+        elif action == "preview":
+            context["workspace_results"] = _preview_workspace(definition, form.cleaned_data)
+        else:
+            try:
+                result = submit_answer(
+                    user=request.user,
+                    challenge_id=challenge["id"],
+                    answer=form.cleaned_data,
+                )
+            except Challenge.DoesNotExist as error:
+                raise Http404("This workspace is no longer available.") from error
+            except ValueError:
+                form.add_error(None, "The workspace changed. Reload the page and try again.")
+                messages.error(request, "Reload the workspace and try again.")
+                status = 400
+            else:
+                if result.is_correct:
+                    _completion_banner(request, result)
+                    return _lab_redirect(challenge, context, clear_workspace=True)
+                context["workspace_results"] = _preview_workspace(definition, form.cleaned_data)
+                messages.error(
+                    request,
+                    "The workspace is incomplete. Use the evidence and stage checks, "
+                    "then try again.",
+                )
     else:
         return HttpResponseBadRequest("Unknown workspace action.")
     return render(request, "learning/challenge.html", context, status=status)
@@ -278,6 +300,7 @@ def challenge_submit(request, slug):
     )
     context = lab_context(request, challenge, form)
     if not form.is_valid():
+        messages.error(request, "Check the highlighted fields and try again.")
         return render(request, "learning/challenge.html", context, status=400)
     try:
         submission_result = submit_answer(
@@ -292,14 +315,8 @@ def challenge_submit(request, slug):
     except ValueError:
         form.add_error(None, "The exercise changed. Reload this page and submit every field.")
         return render(request, "learning/challenge.html", context, status=400)
-    if submission_result.created:
-        messages.success(
-            request, f"Challenge completed! You earned {submission_result.xp_awarded} XP."
-        )
-    elif submission_result.is_correct:
-        messages.success(
-            request, "Correct again. This challenge is already completed; no additional XP awarded."
-        )
+    if submission_result.is_correct:
+        _completion_banner(request, submission_result)
     elif submission_result.stage_correct and submission_result.steps_saved:
         confirmed_count = submission_result.steps_saved
         total_steps = context["total_steps"]
@@ -312,7 +329,8 @@ def challenge_submit(request, slug):
         messages.error(
             request, "That answer does not match. Check the exercise data and try again."
         )
-    return redirect(reverse("learning:challenge", args=[slug]) + "?" + context["state_query"])
+        return render(request, "learning/challenge.html", context)
+    return _lab_redirect(challenge, context)
 
 
 @login_required

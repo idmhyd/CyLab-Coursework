@@ -173,9 +173,10 @@ class CatalogueWorkspaceTests(TestCase):
                     self.client.post(submit, {"action": "submit"}), "The workspace is incomplete"
                 )
                 wrong = {**values, next(iter(values)): "invalid training input"}
-                self.assertContains(
-                    self.client.post(submit, {"action": "submit", **wrong}),
-                    "The workspace is incomplete",
+                incorrect = self.client.post(submit, {"action": "submit", **wrong})
+                self.assertContains(incorrect, '<li class="error">The workspace is incomplete.')
+                self.assertEqual(
+                    {key: incorrect.context["form"][key].value() for key in values}, wrong
                 )
                 if len(public["stages"]) > 1:
                     results = self.client.post(submit, {"action": "preview", **wrong})
@@ -185,13 +186,19 @@ class CatalogueWorkspaceTests(TestCase):
                 self.assertFalse(
                     Completion.objects.filter(user=self.user, challenge=challenge).exists()
                 )
-                success = self.client.post(submit, {"action": "submit", **values})
-                self.assertContains(success, "Challenge completed!")
+                success = self.client.post(submit, {"action": "submit", **values}, follow=True)
+                self.assertContains(success, '<li class="success">Challenge completed!')
+                self.assertContains(success, f"You earned {challenge.xp_reward} XP.")
+                self.assertTrue(success.redirect_chain[0][0].endswith("#lab-feedback"))
+                self.assertFalse(success.context["form"].is_bound)
+                self.assertTrue(success.context["challenge"]["completed"])
+                self.assertTrue(all(success.context["form"][key].value() == "" for key in values))
                 self.assertEqual(
                     success.context["educational_feedback"], definition["workspace"]["feedback"]
                 )
-                repeat = self.client.post(submit, {"action": "submit", **values})
-                self.assertContains(repeat, "No additional XP awarded.")
+                repeat = self.client.post(submit, {"action": "submit", **values}, follow=True)
+                self.assertContains(repeat, "no additional XP awarded.")
+                self.assertTrue(all(repeat.context["form"][key].value() == "" for key in values))
                 self.assertEqual(
                     Attempt.objects.filter(user=self.user, challenge=challenge).count(), 4
                 )
@@ -226,6 +233,7 @@ class CatalogueWorkspaceTests(TestCase):
                             **SOLUTIONS[slug],
                             **overrides,
                         },
+                        follow=True,
                     ),
                     "Challenge completed!",
                 )
@@ -265,7 +273,9 @@ class CatalogueWorkspaceTests(TestCase):
             status_code=400,
         )
         self.assertContains(
-            self.client.post(url, {"action": "submit", **values, "user_id": self.other.pk}),
+            self.client.post(
+                url, {"action": "submit", **values, "user_id": self.other.pk}, follow=True
+            ),
             "Challenge completed!",
         )
         self.assertFalse(Completion.objects.filter(user=self.other).exists())

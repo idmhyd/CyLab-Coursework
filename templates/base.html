@@ -33,7 +33,7 @@
 </div>
 </div>
 </header>
-<main id="main" class="wrap" tabindex="-1">{% if messages %}<ul class="feedback" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}{% block content %}
+<main id="main" class="wrap" tabindex="-1">{% if messages %}<ul id="lab-feedback" class="feedback" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}{% block content %}
 
 {% endblock %}
 </main>

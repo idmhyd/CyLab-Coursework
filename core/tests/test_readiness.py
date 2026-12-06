@@ -84,7 +84,9 @@ class ReadinessTests(TestCase):
         lab = Challenge.objects.get(slug="cookie-inspection")
         self.client.get(reverse("learning:challenge", args=[lab.slug]))
         submit = reverse("learning:submit", args=[lab.slug])
-        self.assertEqual(self.post_with_csrf(submit, {"answer": "wrong"}).status_code, 302)
+        wrong = self.post_with_csrf(submit, {"answer": "wrong"})
+        self.assertContains(wrong, '<li class="error">That answer does not match.')
+        self.assertEqual(wrong.context["form"]["answer"].value(), "wrong")
         self.assertEqual(Completion.objects.filter(user=user).count(), 0)
         self.assertEqual(
             self.post_with_csrf(submit, {"answer": "secure", "xp": "999999"}).status_code, 302

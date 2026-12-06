@@ -123,7 +123,7 @@ class TerminalCommandForm(forms.Form):
 
 
 class WorkspaceForm(forms.Form):
-    def __init__(self, *args, workspace, **kwargs):
+    def __init__(self, *args, workspace, clear=False, **kwargs):
         super().__init__(*args, **kwargs)
         for stage in workspace["stages"]:
             for spec in stage["fields"]:
@@ -132,7 +132,7 @@ class WorkspaceForm(forms.Form):
                 )
                 self.fields[spec["key"]] = forms.CharField(
                     label=spec["label"],
-                    initial=spec["initial"],
+                    initial="" if clear else spec["initial"],
                     help_text=spec["help_text"],
                     widget=widget,
                     required=False,

@@ -26,7 +26,7 @@
         <h2 id="answer-title">Submit your finding</h2>
         <p class="muted"><strong>Expected answer:</strong> {{ challenge.task_data.expected_format }}</p>
         {% if user.is_authenticated %}
-        <form method="post" action="{% url 'learning:submit' challenge.slug %}?{{ state_query }}">
+        <form method="post" action="{% url 'learning:submit' challenge.slug %}?{{ state_query }}#lab-feedback">
             {% csrf_token %}
             {% include '_form_errors.html' %}
             {% if stages %}

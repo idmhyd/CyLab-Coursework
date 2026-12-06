@@ -60,22 +60,17 @@
             {% endfor %}
             <div class="training-actions">
                 <button class="secondary" type="submit" name="action" value="preview">Run checks</button>
-                <button type="submit" name="action" value="submit">Submit workspace</button>
+                <button type="submit" name="action" value="submit" formaction="{% url 'learning:submit' challenge.slug %}?{{ state_query }}#lab-feedback">Submit workspace</button>
                 <a href="{% url 'learning:challenge' challenge.slug %}?{{ state_query }}">Reset inputs</a>
             </div>
             <p class="helptext">Run checks to inspect the supplied cases. A submission must also pass the full objective. XP is awarded once.</p>
         </section>
     </div>
 </form>
-{% if workspace_completed or workspace_incorrect or educational_feedback %}
-<section class="card training-results" aria-labelledby="workspace-feedback" aria-live="polite">
+{% if educational_feedback %}
+<section class="card training-results" aria-labelledby="workspace-feedback">
     <h2 id="workspace-feedback">Feedback</h2>
-    {% if workspace_completed %}
-        {% if workspace_xp %}<p class="completion">Challenge completed! You earned {{ workspace_xp }} XP.</p>
-        {% else %}<p class="completion">Correct again. No additional XP awarded.</p>{% endif %}
-    {% endif %}
-    {% if workspace_incorrect %}<p>The workspace is incomplete. Use the evidence and stage checks, then try again.</p>{% endif %}
-    {% if educational_feedback %}<p>{{ educational_feedback }}</p>{% endif %}
+    <p>{{ educational_feedback }}</p>
 </section>
 {% endif %}
 {% else %}

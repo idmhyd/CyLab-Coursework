@@ -60,12 +60,31 @@ class LibraryTests(TestCase):
                 answer = definition["answer"]
                 payload = answer if isinstance(answer, dict) else {"answer": answer}
                 url = reverse("learning:submit", args=[definition["slug"]])
+                if isinstance(answer, dict):
+                    invalid = {key: "incorrect" for key in answer}
+                elif definition["exercise_format"] == Challenge.Format.MULTIPLE_CHOICE:
+                    invalid = {
+                        "answer": next(
+                            choice["value"]
+                            for choice in definition["choices"]
+                            if choice["value"] != answer
+                        ),
+                    }
+                else:
+                    invalid = {"answer": "incorrect"}
+                failed = self.client.post(url, invalid)
+                self.assertContains(failed, '<li class="error">That answer does not match.')
+                self.assertEqual(
+                    {key: failed.context["form"][key].value() for key in invalid}, invalid
+                )
                 first = self.client.post(url, payload, follow=True)
-                self.assertContains(first, "Challenge completed!")
+                self.assertContains(first, '<li class="success">Challenge completed!')
+                self.assertTrue(first.redirect_chain[0][0].endswith("#lab-feedback"))
+                self.assertFalse(first.context["form"].is_bound)
                 self.assertContains(self.client.post(url, payload, follow=True), "no additional XP")
         self.assertEqual(total_xp(self.user), 3750)
         self.assertEqual(Completion.objects.filter(user=self.user).count(), 40)
-        self.assertEqual(Attempt.objects.filter(user=self.user).count(), 80)
+        self.assertEqual(Attempt.objects.filter(user=self.user).count(), 120)
         summary = progress_summary(self.user)
         self.assertEqual(summary["level"], 38)
         self.assertEqual(summary["completion_percentage"], 100)
@@ -214,9 +233,9 @@ class LibraryTests(TestCase):
         response = self.client.post(
             reverse("learning:submit", args=["cookie-inspection"]) + query, {"answer": "wrong"}
         )
-        self.assertIn("completion=incomplete", response.url)
-        self.assertIn("page=2", response.url)
-        self.assertIn("scope=library", response.url)
+        self.assertIn("completion=incomplete", response.context["state_query"])
+        self.assertIn("page=2", response.context["state_query"])
+        self.assertIn("scope=library", response.context["state_query"])
         response = self.client.get(
             detail, {"scope": "https://evil.example", "next": "https://evil.example"}
         )
