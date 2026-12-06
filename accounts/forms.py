@@ -6,7 +6,7 @@ from .models import User
 
 
 class RegistrationForm(UserCreationForm):
-      username = forms.CharField(
+    username = forms.CharField(
         max_length=30,
         label="Username",
         help_text="Maximum 30 characters.",
