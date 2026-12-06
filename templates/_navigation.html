@@ -1,0 +1,9 @@
+<a href="{% url 'core:home' %}#paths">Learning paths</a>
+<a href="{% url 'learning:library' %}"{% if current_view == 'learning:library' %} aria-current="page"{% endif %}>Challenge library</a>
+<a href="{% url 'vulnerabilities:explorer' %}"{% if current_view == 'vulnerabilities:explorer' or current_view == 'vulnerabilities:detail' %} aria-current="page"{% endif %}>Vulnerability Explorer</a>
+<a href="{% url 'progress:leaderboard' %}"{% if current_view == 'progress:leaderboard' %} aria-current="page"{% endif %}>Leaderboard</a>
+{% if user.is_authenticated %}
+<a href="{% url 'progress:dashboard' %}"{% if current_view == 'progress:dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+<a href="{% url 'progress:overview' %}"{% if current_view == 'progress:overview' %} aria-current="page"{% endif %}>My progress</a>
+<a href="{% url 'accounts:profile' %}"{% if current_view == 'accounts:profile' or current_view == 'accounts:edit_profile' %} aria-current="page"{% endif %}>My profile</a>
+{% endif %}

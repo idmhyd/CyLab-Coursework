@@ -1,43 +1,68 @@
-{% extends 'base.html' %}{% block content %}
-
-<section class="hero">
-<div>
-<p class="eyebrow">YOUR FIRST STEP INTO CYBERSECURITY</p>
-<h1>Build skills.<br>Think like a <span>defender.</span>
-</h1>
-<p class="lead">Explore the ideas behind secure systems. Start with clear learning paths and grow your confidence, one concept at a time.</p>
-{% if not user.is_authenticated %}<a class="button" href="{% url 'accounts:register' %}">Create your account <span aria-hidden="true">→</span>
-</a>{% else %}<a class="button" href="{% url 'learning:library' %}">Find your next lab</a>{% endif %}
-<a class="text-link" href="#paths">Explore the paths ↓</a>
-</div>
-<aside class="terminal" aria-label="Platform development status">
-<div class="terminal-bar">
-<span aria-hidden="true">● ● ●</span> cylab / getting-started</div>
-<p>
-<span class="muted">01</span> &gt; initialise learning journey</p>
-<p class="accent">✓ Explore the interactive lab library</p>
-<p>
-<span class="muted">02</span> &gt; discover your next skill</p>
-<p>5 learning paths to explore</p>
-<hr>
-<p class="muted">Solve a lab. Earn XP. Track your progress.</p>
-</aside>
+{% extends 'base.html' %}
+{% load static %}
+{% block register_link %}{% endblock %}
+{% block navigation %}{% endblock %}
+{% block content %}
+<section class="archive-window" aria-labelledby="archive-title">
+    <div class="window-title">
+        <span><span aria-hidden="true">▣</span> CYLAB.EXE</span>
+        <span class="window-controls" aria-hidden="true">_ ▫ ×</span>
+    </div>
+    <nav class="nav-links window-menu" aria-label="Main navigation">{% include '_navigation.html' %}</nav>
+    <div class="archive-hero">
+        <div class="hero-copy">
+            <p class="archive-location">TOKYO NET / 1999</p>
+            <p class="hero-japanese" lang="ja">サイバー研究所</p>
+            <h1 id="archive-title">CYBER<br>ACADEMY</h1>
+            <p class="hero-tagline">CONNECT. LEARN. DECODE.</p>
+            <p class="hero-description">Your journey into the<br class="hero-break"> digital world starts here.</p>
+            {% if user.is_authenticated %}
+            <a class="button start-button" href="{% url 'learning:library' %}"><span aria-hidden="true">▶</span> Start game</a>
+            {% else %}
+            <a class="button start-button" href="{% url 'accounts:register' %}"><span aria-hidden="true">▶</span> Start game</a>
+            {% endif %}
+            <p class="archive-issue">ISSUE 01 / CYLAB SYSTEMS</p>
+        </div>
+        <figure class="hero-figure" aria-hidden="true">
+            <img src="{% static 'images/archive-network.svg' %}" alt="" width="348" height="560">
+        </figure>
+    </div>
+    <div class="window-status"><span>● SYSTEM ONLINE</span><span>VERSION 01.00</span></div>
 </section>
-<section id="paths">
-<p class="eyebrow">FIND YOUR STARTING POINT</p>
-<h2>Five paths. A stronger foundation.</h2>
-<p class="muted">Choose a path and start with a hands-on beginner lab.</p>
-<div class="cards">{% for path in paths %}<article class="card">
-<p class="eyebrow">PATH {{ forloop.counter|stringformat:'02d' }}</p>
-<h3>{{ path.title }}</h3>
-<p>{{ path.description }}</p>
-<p>{{ path.lab_count }} playable labs · Easy to Hard</p>
-<a class="button" href="{% url 'learning:path' path.slug %}">Explore path →</a>
-</article>{% empty %}<p>Learning paths will appear after database migrations are applied.</p>{% endfor %}</div>
+<dl class="archive-stats" aria-label="CyLab statistics">
+    <div><dt>Learning paths</dt><dd>{{ paths|length|stringformat:'02d' }}</dd></div>
+    <div><dt>Missions</dt><dd>{{ mission_count|stringformat:'02d' }}</dd></div>
+    <div><dt>Levels</dt><dd>{{ level_count|stringformat:'02d' }}</dd></div>
+</dl>
+<section class="archive-directory" id="paths" aria-labelledby="directory-title">
+    <p class="eyebrow">02 / DIRECTORY</p>
+    <h2 id="directory-title">SELECT YOUR MISSION.</h2>
+    <p class="directory-subtitle"><span lang="ja">任務選択</span> — Learning paths</p>
+    {% if paths %}
+    <ul class="archive-modules">
+        {% for path in paths %}
+        <li>
+            <a class="archive-module" href="{% url 'learning:path' path.slug %}">
+                <span class="module-index" aria-hidden="true">
+                    {{ forloop.counter|stringformat:'02d' }}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    {% if path.slug == 'web-security' %}<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/>
+                    {% elif path.slug == 'cryptography' %}<path d="M15 3a5 5 0 0 0-5 6L3 16v5h5v-3h3l3-4a5 5 0 1 0 1-11z"/><circle cx="16" cy="8" r="1"/>
+                    {% elif path.slug == 'network-fundamentals' %}<path d="M12 7v5m-6 4v-4h12v4"/><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
+                    {% elif path.slug == 'digital-forensics' %}<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>
+                    {% else %}<circle cx="10" cy="10" r="5"/><path d="m14 14 6 6M10 8v4m-2-2h4"/>{% endif %}
+                    </svg>
+                </span>
+                <span class="module-copy">
+                    <span class="module-code" aria-hidden="true">{% if path.slug == 'web-security' %}<span lang="ja">ウェブ</span> / {% elif path.slug == 'cryptography' %}<span lang="ja">暗号</span> / {% elif path.slug == 'network-fundamentals' %}<span lang="ja">通信</span> / {% elif path.slug == 'digital-forensics' %}<span lang="ja">鑑識</span> / {% elif path.slug == 'osint-basics' %}<span lang="ja">調査</span> / {% endif %}MODULE_{{ forloop.counter|stringformat:'02d' }}</span>
+                    <strong>{{ path.title }}</strong>
+                    <span class="module-count">{{ path.lab_count }} playable lab{{ path.lab_count|pluralize }}</span>
+                </span>
+                <span class="module-arrow" aria-hidden="true">↗</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}<p>Learning paths will appear after database migrations are applied.</p>{% endif %}
 </section>
-<section class="principles">
-<h2>Learn with purpose</h2>
-<p>Understand the fundamentals. Practise in controlled exercises. Build habits you can use to protect real systems.</p>
-</section>
-
 {% endblock %}

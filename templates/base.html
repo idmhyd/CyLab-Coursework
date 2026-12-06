@@ -14,29 +14,25 @@
 <meta property="og:title" content="{{ page_title }}">
 <meta property="og:description" content="{{ page_description }}">
 <meta property="og:url" content="{{ canonical_url }}">
-<link rel="stylesheet" href="{% static 'css/site.css' %}?v=profile-controls-3">
+<link rel="stylesheet" href="{% static 'css/site.css' %}?v=archive-1">
 <script src="{% static 'js/explorer.js' %}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header>
-<nav class="wrap" aria-label="Main navigation">
-<a class="brand" href="{% url 'core:home' %}">Cy<span>Lab</span>
-<small>LEARN · EXPLORE · DEFEND</small>
-</a>
-<div class="nav-links">
-<a href="{% url 'core:home' %}#paths">Learning paths</a>
-<a href="{% url 'learning:library' %}"{% if current_view == 'learning:library' %} aria-current="page"{% endif %}>Challenge library</a>
-<a href="{% url 'vulnerabilities:explorer' %}"{% if current_view == 'vulnerabilities:explorer' or current_view == 'vulnerabilities:detail' %} aria-current="page"{% endif %}>Vulnerability Explorer</a>
-<a href="{% url 'progress:leaderboard' %}"{% if current_view == 'progress:leaderboard' %} aria-current="page"{% endif %}>Leaderboard</a>
-{% if user.is_authenticated %}<a href="{% url 'progress:dashboard' %}"{% if current_view == 'progress:dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
-<a href="{% url 'progress:overview' %}"{% if current_view == 'progress:overview' %} aria-current="page"{% endif %}>My progress</a>
-<a href="{% url 'accounts:profile' %}"{% if current_view == 'accounts:profile' or current_view == 'accounts:edit_profile' %} aria-current="page"{% endif %}>My profile</a>
-<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="secondary" type="submit">Log out</button>
-</form>
-{% else %}<a href="{% url 'accounts:login' %}"{% if current_view == 'accounts:login' %} aria-current="page"{% endif %}>Log in</a>
-<a class="button" href="{% url 'accounts:register' %}"{% if current_view == 'accounts:register' %} aria-current="page"{% endif %}>Get started</a>{% endif %}</div>
-</nav>
+<header class="site-header">
+<div class="wrap masthead">
+<a class="brand" href="{% url 'core:home' %}"><span aria-hidden="true">▣</span> CyLab</a>
+<div class="account-nav">
+<span class="masthead-japanese" lang="ja">サイバー研究所</span>
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="account-link" type="submit">Log out</button></form>
+{% else %}
+<a class="account-link" href="{% url 'accounts:login' %}"{% if current_view == 'accounts:login' %} aria-current="page"{% endif %}>Sign in <span aria-hidden="true">↗</span></a>
+{% block register_link %}<a class="account-link" href="{% url 'accounts:register' %}"{% if current_view == 'accounts:register' %} aria-current="page"{% endif %}>Get started</a>{% endblock %}
+{% endif %}
+</div>
+</div>
+{% block navigation %}<nav class="wrap nav-links site-nav" aria-label="Main navigation">{% include '_navigation.html' %}</nav>{% endblock %}
 </header>
 <main id="main" class="wrap" tabindex="-1">{% if messages %}<ul class="feedback" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}{% block content %}
 

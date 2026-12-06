@@ -4,18 +4,23 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
-from learning.models import LearningPath
+from learning.models import Challenge, LearningPath
 
 
 @require_GET
 def home(request):
+    paths = list(
+        LearningPath.objects.annotate(
+            lab_count=Count("challenges", filter=Q(challenges__is_published=True))
+        ).order_by("order", "title")
+    )
     return render(
         request,
         "core/home.html",
         {
-            "paths": LearningPath.objects.annotate(
-                lab_count=Count("challenges", filter=Q(challenges__is_published=True))
-            ).order_by("order", "title")
+            "paths": paths,
+            "mission_count": sum(path.lab_count for path in paths),
+            "level_count": len(Challenge.Difficulty.choices),
         },
     )
 
